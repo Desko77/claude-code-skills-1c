@@ -378,6 +378,21 @@ def main():
     template_file_path = os.path.join(template_ext_dir, f"Template{tmpl['Ext']}")
 
     if template_type == "HTML":
+        template_help_path = os.path.join(template_ext_dir, "Template.xml")
+        help_xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<Help xmlns="http://v8.1c.ru/8.3/xcf/extrnprops"'
+            ' xmlns:xs="http://www.w3.org/2001/XMLSchema"'
+            ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+            f' version="{format_version}">\n'
+            '\t<Page>ru</Page>\n'
+            '</Help>'
+        )
+        write_text_with_bom(template_help_path, help_xml)
+
+        template_dir = os.path.join(template_ext_dir, "Template")
+        os.makedirs(template_dir, exist_ok=True)
+        template_file_path = os.path.join(template_dir, "ru.html")
         content = (
             '<!DOCTYPE html>\n'
             '<html>\n'
