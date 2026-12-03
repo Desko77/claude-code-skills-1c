@@ -70,7 +70,7 @@ MODEL_URLS = {
 WHISPER_PACKAGES = [
     "faster-whisper>=1.0",
     "ctranslate2>=4.5",
-    "av>=11",
+    "av>=11,<19",  # faster-whisper 1.2.1 uses av.open(metadata_errors=...).
     "huggingface-hub",
     "numpy<3",
     "nvidia-cublas-cu12",

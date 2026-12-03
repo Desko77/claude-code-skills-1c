@@ -1,5 +1,14 @@
 # История версий
 
+## 1.15.1 - 2026-12-03
+
+[Релиз v1.15.1](https://github.com/Desko77/claude-code-skills-1c/releases/tag/v1.15.1)
+
+### Исправлено
+
+- Установщики `transcribe` и `transcribe-audio-local` используют `av>=11,<19`. Повторный запуск установщика заменяет несовместимую версию PyAV 19.
+- `1c-template-add` в PowerShell и Python создает для HTML-макета `Ext/Template.xml` и `Ext/Template/ru.html`. HTML-содержимое макета сохраняется при сборке EPF.
+
 ## 1.15.0 - 2026-12-03
 
 [Релиз v1.15.0](https://github.com/Desko77/claude-code-skills-1c/releases/tag/v1.15.0)

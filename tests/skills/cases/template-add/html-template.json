@@ -6,5 +6,32 @@
       "args": { "-Name": "МояОбработка", "-SrcDir": "{workDir}" }
     }
   ],
-  "params": { "objectName": "МояОбработка", "templateName": "МакетHTML", "templateType": "HTML" }
+  "params": { "objectName": "МояОбработка", "templateName": "МакетHTML", "templateType": "HTML" },
+  "expect": {
+    "files": [
+      "МояОбработка/Templates/МакетHTML/Ext/Template.xml",
+      "МояОбработка/Templates/МакетHTML/Ext/Template/ru.html"
+    ],
+    "filesAbsent": [
+      "МояОбработка/Templates/МакетHTML/Ext/Template.html"
+    ],
+    "preserves": [
+      {
+        "file": "МояОбработка/Templates/МакетHTML/Ext/Template.xml",
+        "bom": true,
+        "eol": "crlf",
+        "encoding": "UTF-8",
+        "finalNewline": false,
+        "noCR13": true,
+        "selfClose": "tight",
+        "noEmptyPairs": true
+      },
+      {
+        "file": "МояОбработка/Templates/МакетHTML/Ext/Template/ru.html",
+        "bom": true,
+        "eol": "crlf",
+        "finalNewline": false
+      }
+    ]
+  }
 }

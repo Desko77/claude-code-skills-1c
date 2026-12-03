@@ -139,7 +139,9 @@ src/
         ├── Макет.xml                         # Метаданные макета
         └── Макет/
             └── Ext/
-                └── Template.html             # Содержимое макета
+                ├── Template.xml              # Help-дескриптор HTML-макета
+                └── Template/
+                    └── ru.html               # Содержимое HTML-макета
 ```
 
 После `/erf-init МойОтчет --WithSKD`:
