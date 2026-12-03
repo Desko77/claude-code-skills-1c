@@ -221,20 +221,54 @@ class EvidenceCheckTests(unittest.TestCase):
         self.assertIn("подтверждение человеком: /quality release check ask_1c_ai@edt "
                       "правка только документации", out)
 
-    def test_blocked_skip_request_tool_unavailable(self):
-        """Заявка tool_unavailable называет отказ инструмента из ссылки: код 3."""
+    def test_blocked_skip_request_tool_unavailable_legacy(self):
+        """Старое событие с сырым текстом остается пригодной ссылкой: код 3, заявка есть."""
         self.trace.put("2026-09-22T100000-000-profile-scope.json", scope(["code_review@edt"]))
         ref = self.trace.put("2026-09-22T100100-000-hook-f1.json",
                              {"type": "failed", "check": "code_review@edt",
                               "detector": "code_review", "toolUseId": "t1",
-                              "error": "timeout"})
+                              "error": "СекретноеИмяЗаказчика timeout"})
+        self.trace.put("2026-09-22T100200-000-cli-s1.json",
+                       {"type": "skipped", "check": "code_review@edt",
+                        "class": "tool_unavailable", "ref": ref})
+        proc = check(self.repo)
+        out = proc.stdout.decode("utf-8", errors="replace")
+        self.assertEqual(proc.returncode, 3, out)
+        self.assertIn("заявка на пропуск: code_review@edt [tool_unavailable]", out)
+        self.assertIn("подтверждение человеком: /quality release check code_review@edt", out)
+
+    def test_blocked_skip_request_legacy_text_not_repeated(self):
+        """Сырой текст старого события в сводку не выводится: нейтральная метка и ссылка."""
+        self.trace.put("2026-09-22T100000-000-profile-scope.json", scope(["code_review@edt"]))
+        ref = self.trace.put("2026-09-22T100100-000-hook-f1.json",
+                             {"type": "failed", "check": "code_review@edt",
+                              "detector": "code_review", "toolUseId": "t1",
+                              "error": "СекретноеИмяЗаказчика timeout"})
+        self.trace.put("2026-09-22T100200-000-cli-s1.json",
+                       {"type": "skipped", "check": "code_review@edt",
+                        "class": "tool_unavailable", "ref": ref})
+        proc = check(self.repo)
+        out = proc.stdout.decode("utf-8", errors="replace")
+        self.assertEqual(proc.returncode, 3, out)
+        self.assertNotIn("СекретноеИмяЗаказчика", out)
+        self.assertNotIn("timeout", out)
+        self.assertIn("старое событие", out)
+        self.assertIn(ref, out)
+
+    def test_blocked_skip_request_failed_category(self):
+        """Новая запись failed без сырого текста: заявка называет категорию отказа."""
+        self.trace.put("2026-09-22T100000-000-profile-scope.json", scope(["code_review@edt"]))
+        ref = self.trace.put("2026-09-22T100100-000-hook-f1.json",
+                             {"type": "failed", "check": "code_review@edt",
+                              "detector": "code_review", "toolUseId": "t1",
+                              "errorCategory": "connection", "errorHash": "ab" * 32})
         self.trace.put("2026-09-22T100200-000-cli-s1.json",
                        {"type": "skipped", "check": "code_review@edt",
                         "class": "tool_unavailable", "ref": ref})
         proc = check(self.repo)
         self.assertEqual(proc.returncode, 3, proc.stdout.decode("utf-8", errors="replace"))
         out = proc.stdout.decode("utf-8")
-        self.assertIn("заявка на пропуск: code_review@edt [tool_unavailable] timeout", out)
+        self.assertIn("заявка на пропуск: code_review@edt [tool_unavailable] connection", out)
 
     def test_blocked_probe_down_request(self):
         """probe down по источнику обязательной проверки: заявка на пропуск, код 3."""

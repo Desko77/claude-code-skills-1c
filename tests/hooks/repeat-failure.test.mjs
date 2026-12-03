@@ -67,17 +67,65 @@ function contextOf(r) {
   return out.hookSpecificOutput.additionalContext;
 }
 
-test('подпись: первая непустая строка, числа, пути и кавычки', () => {
-  assertEq(failureSignature('Bash', `\n  \n${ERROR_TEXT}\nвторая строка`),
-    'Bash: Ошибка: не найден файл <p>, строка N');
+test('отпечаток: одна и та же ошибка дает один id, текст ошибки в него не входит', () => {
+  const normalized = failureSignature('Bash', `\n  \n${ERROR_TEXT}\nвторая строка`);
+  assert(/^[0-9a-f]{16}$/.test(normalized), normalized);
+  assertEq(normalized, failureSignature('Bash', ERROR_TEXT), 'лишние строки и пробелы не меняют id');
   assertEq(failureSignature('Bash', 'сбой чтения C:\\proj\\Module.bsl:12'),
-    'Bash: сбой чтения <p>:N');
+    failureSignature('Bash', 'сбой чтения D:\\other\\X.bsl:99'), 'путь и номер строки не меняют id');
   assertEq(failureSignature('Bash', 'сбой в /home/user/proj/Module.bsl и все'),
-    'Bash: сбой в <p> и все');
+    failureSignature('Bash', 'сбой в /tmp/x/Module.bsl и все'), 'путь в unix-форме не меняет id');
   assertEq(failureSignature('Bash', 'много   пробелов\t\tи переводов'),
-    'Bash: много пробелов и переводов');
-  assertEq(failureSignature('Bash', ''), 'Bash');
-  assertEq(failureSignature('Bash', 'x'.repeat(400)).length, 200, 'длина подписи');
+    failureSignature('Bash', 'много пробелов и переводов'), 'пробелы не меняют id');
+  assert(failureSignature('Bash', ERROR_TEXT) !== failureSignature('Write', ERROR_TEXT),
+    'инструмент входит в отпечаток');
+  assert(failureSignature('Bash', '') !== failureSignature('Bash', ERROR_TEXT),
+    'пустая ошибка отличается от непустой');
+  assert(!normalized.includes('Ошибка') && !normalized.includes('Module'), 'текст не входит в id');
+});
+
+test('маркер ошибки не попадает ни в состояние, ни в контекст', async () => {
+  const h = await makeHome();
+  const marker = 'СекретноеИмяЗаказчика';
+  const error = `Ошибка: не найден файл ${marker} в C:\\proj\\Module.bsl`;
+  try {
+    const payload = failPayload(SESSION, { error });
+    runFail(payload, h.home);
+    runFail(payload, h.home);
+    const third = runFail(payload, h.home);
+    assertEq(third.status, 0, third.stderr);
+    const context = contextOf(third);
+    assert(!context.includes(marker), 'маркер в контексте модели');
+    assert(!context.includes('Module.bsl'), 'путь в контексте модели');
+    assert(!/[0-9a-f]{16}/.test(context), 'отпечаток в контекст не выводится');
+    const stateRaw = await readFile(statePath(h.home, SESSION), 'utf8');
+    assert(!stateRaw.includes(marker), 'маркер в состоянии');
+    assert(!stateRaw.includes('Module'), 'путь в состоянии');
+    assert(stateRaw.includes(failureSignature('Bash', error)), 'отпечаток в состоянии');
+  } finally {
+    await h.cleanup();
+  }
+});
+
+test('старое состояние с текстом ошибки читается и перезаписывается без текста', async () => {
+  const h = await makeHome();
+  const marker = 'СекретноеИмяЗаказчика';
+  try {
+    const dir = join(h.home, '.claude', 'state', 'repeat-failure');
+    await mkdir(dir, { recursive: true });
+    const file = statePath(h.home, SESSION);
+    const signature = `Bash: Ошибка ${marker}`;
+    await writeFile(file, `${JSON.stringify({ signature, key: `${signature}|abc`, count: 2 })}\n`, 'utf8');
+    const r = runFail(failPayload(SESSION, { error: `Ошибка ${marker}` }), h.home);
+    assertEq(r.status, 0, r.stderr);
+    assertEq(r.stdout.trim(), '', 'старый счет не продолжается');
+    const state = JSON.parse(await readFile(file, 'utf8'));
+    assertEq(state.count, 1);
+    assert(/^[0-9a-f]{16}$/.test(state.signature), 'новый отпечаток');
+    assert(!(await readFile(file, 'utf8')).includes(marker), 'старый текст удален');
+  } finally {
+    await h.cleanup();
+  }
 });
 
 test('два одинаковых падения: вывода нет, счетчик 2', async () => {
@@ -105,9 +153,9 @@ test('третье падение дает указание модели, чет
     assertEq(third.status, 0, third.stderr);
     const text = contextOf(third);
     assert(text.includes(`упал ${THRESHOLD} раз подряд`), text);
-    assert(text.includes('<p>'), text);
+    assert(!text.includes('Module.bsl') && !text.includes('Ошибка'), 'текста ошибки в контексте нет');
     assert(text.includes('смени подход или спроси пользователя'), text);
-    assert(text.includes(failureSignature('Bash', ERROR_TEXT)), text);
+    assert(!/[0-9a-f]{16}/.test(text), 'хеш в контекст не выводится');
     const fourth = runFail(failPayload(SESSION), h.home);
     assert(contextOf(fourth).includes(`упал ${THRESHOLD + 1} раз подряд`));
   } finally {

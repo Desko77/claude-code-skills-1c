@@ -1,0 +1,10 @@
+{
+  "source": "synthetic fixture, not a live database",
+  "documents": [
+    {"ref": "A", "posted": true, "reserveEnabled": true, "item": "Товар1", "quantity": 3},
+    {"ref": "B", "posted": true, "reserveEnabled": false, "item": "Товар1", "quantity": 3}
+  ],
+  "register": "РезервыТоваров",
+  "scope": ["A", "B"],
+  "rows": [{"recorder": "A", "item": "Товар1", "quantity": 3, "direction": "Приход"}]
+}
