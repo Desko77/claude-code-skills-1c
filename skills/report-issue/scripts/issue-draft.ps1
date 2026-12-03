@@ -1,15 +1,17 @@
-﻿# issue-draft v1.0 - Check an issue draft for private data and build a GitHub new-issue link
+﻿# issue-draft v1.2 - Check an issue draft for private data, then show it only with -ShowDraft
 param(
 	[string]$Repo = "",
 	[string]$Title = "",
 	[string]$BodyFile = "",
-	[string]$Labels = ""
+	[string]$Labels = "",
+	[switch]$ShowDraft
 )
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $script:urlLimit = 8000
+$script:emailEnv = "ONEC_SKILLS_SUPPORT_EMAIL"
 $script:allowedHosts = @("github.com", "t.me", "its.1c.ru", "v8.1c.ru", "1c.ru", "docs.anthropic.com",
 	"cursor.com", "localhost", "127.0.0.1")
 $script:allowedIps = @("127.0.0.1", "0.0.0.0", "::", "::1")
@@ -52,8 +54,18 @@ function Test-Allowed {
 	return $false
 }
 
+function Get-SupportAddress {
+	# Адрес поддержки только из переменной окружения; значения по умолчанию нет.
+	$value = $env:ONEC_SKILLS_SUPPORT_EMAIL
+	if (-not $value) { return "" }
+	$value = $value.Trim()
+	if ($value -match '^[\w.+-]+@[\w-]+(\.[\w-]+)+$') { return $value }
+	return ""
+}
+
 function Get-Findings {
 	# Находки черновика: место, вид, значение - в порядке строк и позиций.
+	# Значение нужно только для поиска пересечений и в вывод не попадает.
 	param([string]$TitleText, [string]$Body)
 	$findings = New-Object System.Collections.Generic.List[object]
 	$lines = New-Object System.Collections.Generic.List[object]
@@ -113,7 +125,7 @@ function Write-Err([string]$Text) {
 	[Console]::Error.WriteLine($Text)
 }
 
-if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+if ($Repo -and $Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
 	Write-Err "Неверный репозиторий: $Repo (нужно владелец/имя)"
 	exit 2
 }
@@ -134,16 +146,42 @@ $labelList = @($Labels.Split(',') | ForEach-Object { $_.Trim() } | Where-Object 
 $findings = Get-Findings -TitleText $titleText -Body $body
 if ($findings.Count -gt 0) {
 	Write-Err "Находок: $($findings.Count)"
-	foreach ($finding in $findings) { Write-Err "  $($finding[0]): $($finding[1]) - $($finding[2])" }
-	Write-Err "Черновик не отправлять: замените находки обобщенными значениями и повторите проверку."
+	foreach ($finding in $findings) { Write-Err "  $($finding[0]): $($finding[1])" }
+	Write-Err "Черновик не отправлять: замените находки обобщенными значениями и повторите проверку. Значения не печатаются: ищите их по номеру строки. Текст не показан."
 	exit 1
 }
 
-$result = Build-IssueUrl -RepoName $Repo -TitleText $titleText -Body $body -LabelList $labelList
 Write-Output "Проверка на приватные данные: находок нет."
-if (-not $result[1]) {
-	Write-Output "Текст длиннее, чем принимает ссылка GitHub ($($script:urlLimit) символов): в ссылке только заголовок и метки, текст вставьте вручную либо создайте issue через gh issue create --body-file."
+$address = Get-SupportAddress
+if ($ShowDraft) {
+	Write-Output "Черновик не отправлен: скрипт ничего не отправляет и доставку не проверяет."
+	if ($Repo) {
+		$result = Build-IssueUrl -RepoName $Repo -TitleText $titleText -Body $body -LabelList $labelList
+		if (-not $result[1]) {
+			Write-Output "Текст длиннее, чем принимает ссылка GitHub ($($script:urlLimit) символов): в ссылке только заголовок и метки, текст вставьте вручную либо создайте issue через gh issue create --body-file."
+		}
+		Write-Output "Ссылка для создания issue:"
+		Write-Output $result[0]
+	}
+	if ($address) {
+		Write-Output "Почтовый канал: $address (из $($script:emailEnv)). Отправьте черновик сами."
+	} else {
+		Write-Output "Почтовый канал не настроен: переменная $($script:emailEnv) не задана или некорректна."
+		Write-Output "Скопируйте заголовок и текст ниже."
+	}
+	Write-Output "Тема: $titleText"
+	Write-Output "--- текст черновика ---"
+	Write-Output $body
+	Write-Output "--- конец черновика ---"
+} else {
+	# До ручной вычитки черновик не показывается: имена заказчика сканер не знает.
+	Write-Output "Черновик не отправлен: скрипт ничего не отправляет и доставку не проверяет."
+	if ($address) {
+		Write-Output "Почтовый канал: $address (из $($script:emailEnv)). Отправьте черновик сами."
+	} else {
+		Write-Output "Почтовый канал не настроен: переменная $($script:emailEnv) не задана или некорректна."
+	}
+	Write-Output "Черновик не показан: имена заказчика скрипт не знает. Перечитайте заголовок и тело вручную."
+	Write-Output "После ручной вычитки повторите вызов с -ShowDraft: будут показаны тема, текст и ссылка."
 }
-Write-Output "Ссылка для создания issue:"
-Write-Output $result[0]
 exit 0

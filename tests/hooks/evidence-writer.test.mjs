@@ -392,7 +392,7 @@ test('Edit - события нет', async () => {
   }
 });
 
-test('PostToolUseFailure - событие failed с текстом ошибки', async () => {
+test('PostToolUseFailure - событие failed без сырого текста ошибки', async () => {
   const ctx = await makeTmpRepo();
   try {
     const payload = await loadFixture('post-tool-use-failure', { cwd: ctx.top, session_id: 'test-session-1' });
@@ -401,9 +401,31 @@ test('PostToolUseFailure - событие failed с текстом ошибки'
     const [e] = await readEvents(ctx.top, 'test-session-1');
     assertEq(e.type, 'failed');
     assertEq(e.check, 'validate_query@edt');
-    assertEq(e.error, 'MCP error -32000: Connection closed');
+    assertEq(e.error, undefined, 'сырой текст ошибки не пишется');
+    assertEq(e.errorCategory, 'connection');
+    assert(/^[0-9a-f]{64}$/.test(e.errorHash), `errorHash: ${e.errorHash}`);
+    const raw = JSON.stringify(e);
+    assert(!raw.includes('Connection closed') && !raw.includes('MCP error'),
+      'текст ошибки не попадает в событие');
     assertEq(e.toolUseId, 'toolu_fixture_failure');
     assert(e.outcome === undefined, 'failed не несет итог');
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
+test('PostToolUseFailure - контрольный маркер в ошибке не повторяется в событии', async () => {
+  const ctx = await makeTmpRepo();
+  const marker = 'СекретноеИмяЗаказчика';
+  try {
+    const payload = await loadFixture('post-tool-use-failure', {
+      cwd: ctx.top, session_id: 'test-session-1', error: `MCP error: ${marker}`,
+    });
+    const r = runHook('evidence-writer.mjs', payload);
+    assert(r.status === 0, `код выхода ${r.status}: ${r.stderr}`);
+    const [e] = await readEvents(ctx.top, 'test-session-1');
+    assertEq(e.type, 'failed');
+    assert(!JSON.stringify(e).includes(marker), 'маркер записан в событие');
   } finally {
     await ctx.cleanup();
   }

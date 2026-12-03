@@ -1,0 +1,63 @@
+{
+  "setup": "fixture:drafts",
+  "params": {
+    "repo": "Desko77/claude-code-skills-1c",
+    "labels": "bug,from-agent",
+    "title": "Ошибка у клиента",
+    "bodyFile": "private.md"
+  },
+  "noSnapshot": "скрипт файлов не пишет, проверяется вывод",
+  "name": "Приватные данные: перечень находок, код 1, ссылки нет (повторная проверка с -ShowDraft)",
+  "expectError": "Находок: 9",
+  "expect": {
+    "stderrContains": [
+      "строка 1: путь",
+      "строка 1: домашний каталог",
+      "строка 2: строка соединения",
+      "строка 2: IP-адрес",
+      "строка 2: адрес почты",
+      "строка 3: секрет",
+      "строка 3: ссылка",
+      "строка 4: UUID",
+      "Черновик не отправлять",
+      "Значения не печатаются",
+      "Текст не показан."
+    ],
+    "stdoutNotContains": [
+      "issues/new?",
+      "Ссылка для создания issue:",
+      "Тема:",
+      "--- текст черновика ---",
+      "Ошибка у клиента",
+      "E:\\Work\\Klient\\src",
+      "/home/ivan",
+      "srv-1c",
+      "erp_prod",
+      "10.20.30.40",
+      "ivan.petrov@example.org",
+      "abcdef1234567890",
+      "http://intranet.local/wiki",
+      "1b2c3d4e-5f60-7182-93a4-b5c6d7e8f901",
+      "Проверка на приватные данные: находок нет."
+    ],
+    "stderrNotContains": [
+      "issues/new?",
+      "Ссылка для создания issue:",
+      "Тема:",
+      "--- текст черновика ---",
+      "Ошибка у клиента",
+      "E:\\Work\\Klient\\src",
+      "/home/ivan",
+      "srv-1c",
+      "erp_prod",
+      "10.20.30.40",
+      "ivan.petrov@example.org",
+      "abcdef1234567890",
+      "http://intranet.local/wiki",
+      "1b2c3d4e-5f60-7182-93a4-b5c6d7e8f901"
+    ]
+  },
+  "args_extra": [
+    "-ShowDraft"
+  ]
+}

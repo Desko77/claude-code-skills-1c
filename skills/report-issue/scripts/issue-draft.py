@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""Проверка черновика issue на приватные данные и ссылка на создание issue на GitHub.
+"""Проверка черновика сообщения о сбое на приватные данные.
 
-Черновик - заголовок и файл с текстом (markdown). Находки печатаются в stderr с номером
-строки, код выхода 1, ссылка не выдается. Без находок в stdout - ссылка
-https://github.com/<репозиторий>/issues/new с заполненными title, body и labels, код 0.
-Ошибка вызова - код 2.
+Черновик - заголовок и файл с текстом (markdown). Находки печатаются в stderr: место (строка или
+заголовок) и вид, но не само значение, - код выхода 1, черновик не передается ни в один канал,
+тема и тело не показываются. Без находок скрипт по умолчанию печатает только статус проверки и
+канал: ни темы, ни тела, ни ссылки, потому что имена заказчика сканер не знает. После ручной
+вычитки довод -ShowDraft показывает проверенный черновик: тему, текст и ссылку на issue при -Repo.
+Адрес берется только из переменной окружения ONEC_SKILLS_SUPPORT_EMAIL, значения по умолчанию нет.
+Скрипт ничего не отправляет и доставку не проверяет. Ошибка вызова - код 2.
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 URL_LIMIT = 8000
+SUPPORT_EMAIL_ENV = "ONEC_SKILLS_SUPPORT_EMAIL"
+ADDRESS_RE = re.compile(r"^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$")
 ALLOWED_HOSTS = ("github.com", "t.me", "its.1c.ru", "v8.1c.ru", "1c.ru", "docs.anthropic.com",
                  "cursor.com", "localhost", "127.0.0.1")
 ALLOWED_IPS = ("127.0.0.1", "0.0.0.0", "::", "::1")
@@ -44,13 +50,25 @@ def allowed(kind, text):
     if kind == "UUID":
         return set(text.replace("-", "")) <= {"0"}
     if kind == "ссылка":
-        host = (urlsplit(text).hostname or "").lower()
+        # Незакрытая скобка и другие битые формы дают ValueError в urlsplit: такая ссылка
+        # не разрешается в хост и остается находкой, как в PowerShell-варианте.
+        # Порт проверяется отдельно: hostname его не смотрит, а [Uri]::TryCreate отвергает
+        # ссылку с нечисловым или недопустимым портом целиком.
+        try:
+            parts = urlsplit(text)
+            _port = parts.port  # нечисловой или недопустимый порт: ValueError
+            host = (parts.hostname or "").lower()
+        except ValueError:
+            return False
         return any(host == h or host.endswith("." + h) for h in ALLOWED_HOSTS)
     return False
 
 
 def find_private_data(title, body):
-    """Находки черновика: (место, вид, значение) в порядке строк и позиций."""
+    """Находки черновика: (место, вид, значение) в порядке строк и позиций.
+
+    Значение нужно для поиска пересечений находок и в вывод не попадает.
+    """
     findings = []
     lines = [("заголовок", title)] + [(f"строка {n}", line) for n, line in enumerate(body.split("\n"), 1)]
     for place, line in lines:
@@ -70,6 +88,16 @@ def find_private_data(title, body):
     return findings
 
 
+def support_address(env=None):
+    """Почтовый адрес поддержки из переменной окружения; пусто - канал не настроен.
+
+    Значения по умолчанию нет: незаданная, пустая или некорректная переменная не дают адреса.
+    """
+    value = (env if env is not None else os.environ).get(SUPPORT_EMAIL_ENV, "")
+    value = value.strip()
+    return value if ADDRESS_RE.fullmatch(value) else ""
+
+
 def build_url(repo, title, body, labels):
     """Ссылка на новую issue; тело не входит, если ссылка длиннее предела GitHub."""
     base = f"https://github.com/{repo}/issues/new?title={quote(title, safe='')}"
@@ -80,18 +108,60 @@ def build_url(repo, title, body, labels):
     return base + tail, False
 
 
+def print_channel(address, copy_hint=False):
+    """Канал отправки: адрес из переменной окружения либо сообщение, что канала нет."""
+    if address:
+        print(f"Почтовый канал: {address} (из {SUPPORT_EMAIL_ENV}). Отправьте черновик сами.")
+    else:
+        print(f"Почтовый канал не настроен: переменная {SUPPORT_EMAIL_ENV} не задана или некорректна.")
+        if copy_hint:
+            print("Скопируйте заголовок и текст ниже.")
+
+
+def print_checked(address):
+    """Статус проверки без черновика: ни темы, ни тела, ни ссылки с содержимым.
+
+    Имена заказчика сканер не знает, поэтому до ручной вычитки черновик не показывается:
+    иначе нераспознанное имя ушло бы в журнал вызова вместе с телом.
+    """
+    print("Черновик не отправлен: скрипт ничего не отправляет и доставку не проверяет.")
+    print_channel(address)
+    print("Черновик не показан: имена заказчика скрипт не знает. Перечитайте заголовок и тело вручную.")
+    print("После ручной вычитки повторите вызов с -ShowDraft: будут показаны тема, текст и ссылка.")
+
+
+def print_delivery(address, title, body, repo, labels):
+    """Показать проверенный черновик после ручной вычитки. Ничего не отправляет."""
+    print("Черновик не отправлен: скрипт ничего не отправляет и доставку не проверяет.")
+    if repo:
+        url, with_body = build_url(repo, title, body, labels)
+        if not with_body:
+            print(f"Текст длиннее, чем принимает ссылка GitHub ({URL_LIMIT} символов): в ссылке только "
+                  "заголовок и метки, текст вставьте вручную либо создайте issue через "
+                  "gh issue create --body-file.")
+        print("Ссылка для создания issue:")
+        print(url)
+    print_channel(address, copy_hint=True)
+    print(f"Тема: {title}")
+    print("--- текст черновика ---")
+    print(body)
+    print("--- конец черновика ---")
+
+
 def main():
-    """Разбор доводов, проверка черновика, вывод находок либо ссылки; возвращает код выхода."""
+    """Разбор доводов, проверка черновика, вывод находок либо черновика; возвращает код выхода."""
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     sys.stderr.reconfigure(encoding="utf-8", newline="\n")
-    parser = argparse.ArgumentParser(description="Проверка черновика issue и ссылка на создание")
-    parser.add_argument("-Repo", required=True)
+    parser = argparse.ArgumentParser(description="Проверка черновика сообщения о сбое")
+    parser.add_argument("-Repo", default="", help="владелец/имя репозитория для публичного канала")
     parser.add_argument("-Title", required=True)
     parser.add_argument("-BodyFile", required=True)
     parser.add_argument("-Labels", default="")
+    parser.add_argument("-ShowDraft", action="store_true",
+                        help="показать черновик после ручной вычитки: тема, текст и ссылка")
     args = parser.parse_args()
 
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.Repo):
+    if args.Repo and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.Repo):
         print(f"Неверный репозиторий: {args.Repo} (нужно владелец/имя)", file=sys.stderr)
         return 2
     title = args.Title.strip()
@@ -110,20 +180,18 @@ def main():
     findings = find_private_data(title, body)
     if findings:
         print(f"Находок: {len(findings)}", file=sys.stderr)
-        for place, kind, value in findings:
-            print(f"  {place}: {kind} - {value}", file=sys.stderr)
-        print("Черновик не отправлять: замените находки обобщенными значениями и повторите проверку.",
-              file=sys.stderr)
+        for place, kind, _value in findings:
+            print(f"  {place}: {kind}", file=sys.stderr)
+        print("Черновик не отправлять: замените находки обобщенными значениями и повторите проверку. "
+              "Значения не печатаются: ищите их по номеру строки. Текст не показан.", file=sys.stderr)
         return 1
 
-    url, with_body = build_url(args.Repo, title, body, labels)
     print("Проверка на приватные данные: находок нет.")
-    if not with_body:
-        print(f"Текст длиннее, чем принимает ссылка GitHub ({URL_LIMIT} символов): в ссылке только "
-              "заголовок и метки, текст вставьте вручную либо создайте issue через "
-              "gh issue create --body-file.")
-    print("Ссылка для создания issue:")
-    print(url)
+    address = support_address()
+    if args.ShowDraft:
+        print_delivery(address, title, body, args.Repo, labels)
+    else:
+        print_checked(address)
     return 0
 
 

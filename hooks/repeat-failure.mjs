@@ -4,10 +4,13 @@
 // stdout - только additionalContext, код выхода 0. Основание - документация Anthropic по
 // промптингу Opus 5.5: автоматические повторы одной задачи останавливают после двух-трех.
 //
-// Подпись падения - имя инструмента и первая непустая строка ошибки после нормализации
-// (числа -> N, пути и строки в кавычках -> <p>, пробелы свернуты, длина не больше 200).
+// Отпечаток падения - хеш имени инструмента и нормализованной первой непустой строки ошибки
+// (числа -> N, пути и строки в кавычках -> <p>, пробелы свернуты). Сам текст ошибки не
+// хранится и не печатается: в состоянии отпечаток и счетчик, в контексте ни текста ошибки,
+// ни отпечатка.
 // Состояние сессии - <домашний каталог>/.claude/state/repeat-failure/<session_id>.json:
-// подпись последнего падения и счетчик. Другая подпись начинает счет заново. Файлы и
+// отпечаток и счетчик. Другая подпись начинает счет заново. Запись старого формата (с текстом
+// ошибки вместо отпечатка) не продолжает счет и перезаписывается безопасной. Файлы и
 // каталоги старше 7 дней удаляются при записи. Переменная REPEAT_FAILURE_OFF со значением
 // кроме пустого и 0 выключает хук. Поле cursor_version во входе означает, что хук исполняет
 // Cursor, - выход без вывода. Внутренняя ошибка - выход 0 со строкой в stderr.
@@ -27,21 +30,27 @@ export const THRESHOLD = 3;
 // Срок жизни записи состояния сессии.
 export const STALE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-// Предельная длина подписи.
-const SIGNATURE_LIMIT = 200;
+// Длина отпечатка: 16 шестнадцатеричных знаков - внутренний ключ группировки. Исходный
+// текст ошибки не хранится и не выводится: по отпечатку текст не восстанавливают.
+const SIGNATURE_LENGTH = 16;
+
+// Признак записи состояния: только отпечаток. Запись старого формата содержит текст
+// ошибки, поэтому в счет не идет и перезаписывается.
+const SIGNATURE_RE = /^[0-9a-f]{16}$/;
 
 // Строки в кавычках - обычные, угловые (коды 00AB и 00BB) и обратные.
 const QUOTED_RE = /"[^"\n]*"|'[^'\n]*'|\u00ab[^\u00bb\n]*\u00bb|`[^`\n]*`/g;
 
 // Сетевой путь (два обратных слеша) или путь с буквой диска; двоеточие номера строки
-// остается за подписью. Оба выражения идут после кавычек: путь в кавычках уже заменен.
+// остается за отпечатком. Оба выражения идут после кавычек: путь в кавычках уже заменен.
 const UNC_PATH_RE = /\\\\[^\s"']+/g;
 const WINDOWS_PATH_RE = /[A-Za-z]:[\\/][^\s"':]*/g;
 
 // Путь вида /a/b (не меньше двух сегментов); ведущий пробел сохраняется.
 const UNIX_PATH_RE = /(^|\s)(?:\/[^\s"'/:]+){2,}/g;
 
-// Подпись падения: имя инструмента и нормализованная первая непустая строка ошибки.
+// Отпечаток падения: хеш имени инструмента и нормализованной первой непустой строки
+// ошибки. Текст ошибки в результат не входит.
 export function failureSignature(toolName, error) {
   const raw = typeof error === 'string' ? error : '';
   const line = raw.split(/\r?\n/).find((part) => part.trim() !== '') || '';
@@ -52,8 +61,7 @@ export function failureSignature(toolName, error) {
   text = text.replace(UNIX_PATH_RE, '$1<p>');
   text = text.replace(/\d+/g, 'N');
   text = text.replace(/\s+/g, ' ').trim();
-  const prefix = toolName && text ? `${toolName}: ` : toolName;
-  return (prefix + text).slice(0, SIGNATURE_LIMIT).trimEnd();
+  return createHash('sha1').update(`${toolName || ''}\n${text}`).digest('hex').slice(0, SIGNATURE_LENGTH);
 }
 
 // База состояния: <домашний каталог>/.claude/state/repeat-failure. Домашний каталог
@@ -82,8 +90,9 @@ export function inputFingerprint(toolInput) {
   return createHash('sha1').update(text).digest('hex').slice(0, 12);
 }
 
-// Состояние сессии из файла. Отсутствие, битый JSON, поля не того вида и запись старше
-// STALE_TTL_MS - null, счет тогда начинается заново.
+// Состояние сессии из файла. Отсутствие, битый JSON, поля не того вида, отпечаток старого
+// формата (с текстом ошибки) и запись старше STALE_TTL_MS - null, счет тогда начинается
+// заново. Так запись старого формата не продолжает счет и заменяется безопасной.
 async function readState(file, now = Date.now()) {
   let raw;
   try {
@@ -96,6 +105,7 @@ async function readState(file, now = Date.now()) {
   try {
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || typeof data.signature !== 'string') return null;
+    if (!SIGNATURE_RE.test(data.signature)) return null;
     const count = Number(data.count);
     if (!Number.isInteger(count) || count < 1) return null;
     return { signature: data.signature, key: typeof data.key === 'string' ? data.key : '', count };
@@ -129,9 +139,11 @@ async function sweepStale(base, ttlMs, now) {
   return removed;
 }
 
-// Текст указания модели на пороге и дальше.
-export function failureContext(count, signature) {
-  return `Один и тот же вызов упал ${count} раз подряд с той же ошибкой: ${signature}.`
+// Текст указания модели на пороге и дальше. Ни текста ошибки, ни отпечатка в нем нет:
+// модели довольно того, что вызов повторяется, а отпечаток остается внутренним ключом
+// группировки в состоянии.
+export function failureContext(count) {
+  return `Один и тот же вызов упал ${count} раз подряд с той же ошибкой.`
     + ' Не повторяй его в том же виде: смени подход или спроси пользователя';
 }
 
@@ -167,7 +179,7 @@ export async function processPayload(payload) {
   const out = JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'PostToolUseFailure',
-      additionalContext: failureContext(count, signature),
+      additionalContext: failureContext(count),
     },
   });
   return { stdout: out, stderr: '' };

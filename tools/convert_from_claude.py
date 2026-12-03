@@ -58,6 +58,10 @@ RULES_CONFIG = {
         "description": "Целостность MDO-файлов: UUID, ссылки",
         "globs": ["**/*.mdo"],
     },
+    "1c-customer-data-boundary": {
+        "description": "Границы данных заказчика при диагностике 1С",
+        "globs": ["**/*.bsl", "**/*.mdo", "**/*.xml"],
+    },
     "code-exploration-guide": {
         "description": "Методология исследования кодовой базы 1С",
         "globs": [],

@@ -444,6 +444,26 @@ export async function outcomeFor(base, text) {
   return PASS_RE.test(text || '') ? { status: 'pass', critical: 0, major: 0, minor: 0 } : unknown;
 }
 
+// Категория отказа для события failed: безопасная метка вместо текста ошибки. Текст ошибки
+// может нести имена заказчика и данные, поэтому в событие уходят только метка и хеш
+// исходного текста; исходный текст по хешу не выводится. Неизвестный отказ - other.
+// Совпадения ищутся по исходному тексту, который в событие не попадает.
+export function errorCategory(error) {
+  const text = typeof error === 'string' ? error : '';
+  if (!text.trim()) return 'other';
+  if (/(?:timeout|timed out|таймаут|превышено время)/i.test(text)) return 'timeout';
+  if (/(?:connection|econnrefused|соединени|network|сеть host|unreachable|host is down)/i.test(text)) {
+    return 'connection';
+  }
+  if (/(?:permission denied|access denied|доступ запрещен|отказано в доступе)/i.test(text)) {
+    return 'permission';
+  }
+  if (/(?:not found|не найден|no such file|command not found|unknown tool)/i.test(text)) {
+    return 'not_found';
+  }
+  return 'other';
+}
+
 // diffHash на момент записи от базы сессии (HEAD отметки, hooks/common/quality-gate.mjs
 // sessionBase); отказ (не репозиторий, git недоступен) - null.
 async function currentDiffHash(cwd, top, session) {
@@ -489,8 +509,14 @@ export async function processPayload(payload, log = () => {}) {
     toolUseId: typeof payload.tool_use_id === 'string' ? payload.tool_use_id : null,
   };
   if (isFailure) {
-    event.error = payload.error === undefined ? 'отказ инструмента'
+    // Сырой текст ошибки в событие не пишется: он может нести имена заказчика и данные.
+    // Безопасная информативность - категория отказа и хеш исходного текста: по хешу видно,
+    // один это отказ или разные; исходный текст по нему не выводится, а потребитель
+    // evidence.py называет категорию.
+    const rawError = payload.error === undefined ? ''
       : (typeof payload.error === 'string' ? payload.error : JSON.stringify(payload.error));
+    event.errorCategory = errorCategory(rawError);
+    event.errorHash = sha256Hex(rawError);
   } else {
     event.env = resolved.env;
     event.level = resolved.level;

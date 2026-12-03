@@ -317,10 +317,21 @@ def evaluate(repo_dir: Path | str, session: str, base: str = "HEAD",
                                    f"{check} ({event.get('_file')})")
                 else:
                     # Причина заявки - отказ инструмента из ссылки: заявка уходит
-                    # человеку текстом, а не именем файла события.
+                    # человеку текстом, а не именем файла события. Новые события несут
+                    # категорию и хеш; сырой текст старого события в сводку не выводится -
+                    # только нейтральная метка и ссылка на событие.
+                    error_hash = target.get("errorHash")
+                    if target.get("errorCategory"):
+                        target_error = target.get("errorCategory")
+                    elif error_hash:
+                        target_error = f"отказ: {str(error_hash)[:12]}"
+                    elif target.get("error"):
+                        target_error = f"отказ инструмента (старое событие, ссылка: {ref})"
+                    else:
+                        target_error = None
                     skip_requests.append(_skip_request(
                         check, "tool_unavailable",
-                        event.get("reason") or target.get("error") or f"ссылка: {ref}"))
+                        event.get("reason") or target_error or f"ссылка: {ref}"))
             elif skip_class == "not_applicable":
                 if not event.get("reason"):
                     reasons.append(f"пропуск без причины: {check} ({event.get('_file')})")

@@ -177,9 +177,16 @@ EVIDENCE {"check":"bsl_validate@configurator","ids":["CLIENT-04"],"inputHash":"<
 
 ### failed
 
-Пишет хук `PostToolUseFailure` (`hooks/evidence-writer.mjs`). Поля: `check`,
-`detector`, `toolUseId`, `error`. На `failed` ссылается пропуск класса
-`tool_unavailable`.
+Пишет хук `PostToolUseFailure` (`hooks/evidence-writer.mjs`). Поля: `check`, `detector`,
+`toolUseId`, `errorCategory`, `errorHash`. Сырой текст ошибки не пишется: `errorCategory` -
+безопасная метка отказа (`timeout`, `connection`, `permission`, `not_found`, `other`),
+`errorHash` - sha256 исходного текста, по нему отличают один отказ от другого; исходный текст
+в событие и в итоги не выводится. На `failed` ссылается пропуск класса `tool_unavailable`;
+`tools/evidence.py` называет категорию отказа в заявке на пропуск.
+
+Старые журналы содержат поле `error` с текстом. Такое событие остается пригодной ссылкой для
+`tool_unavailable` и не переписывается, но его текст в итоги не выводится: печатается метка
+«отказ инструмента (старое событие)» и ссылка на файл события.
 
 ### skipped
 

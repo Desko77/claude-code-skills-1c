@@ -1,0 +1,53 @@
+{
+  "setup": "fixture:drafts",
+  "noSnapshot": "скрипт файлов не пишет, проверяется вывод",
+  "name": "Приватные данные: JSON-ключи, токены с дефисом, POSIX-пути, IPv6 (повторная проверка с -ShowDraft)",
+  "params": {
+    "repo": "Desko77/claude-code-skills-1c",
+    "labels": "bug,from-agent",
+    "title": "Ошибка",
+    "bodyFile": "private-formats.md"
+  },
+  "expectError": "Находок: 6",
+  "expect": {
+    "stderrContains": [
+      "строка 1: секрет",
+      "строка 2: токен",
+      "строка 3: путь",
+      "строка 4: IP-адрес",
+      "Черновик не отправлять",
+      "Значения не печатаются",
+      "Текст не показан."
+    ],
+    "stdoutNotContains": [
+      "issues/new?",
+      "Ссылка для создания issue:",
+      "Тема:",
+      "--- текст черновика ---",
+      "Ошибка",
+      "hunter2",
+      "sk-proj-AbCdEf0123456789xyz",
+      "abcdefghijklmnop1234",
+      "/srv/customer/base",
+      "/mnt/c/Users/name/project",
+      "fd12:3456:789a:1::42",
+      "Проверка на приватные данные: находок нет."
+    ],
+    "stderrNotContains": [
+      "issues/new?",
+      "Ссылка для создания issue:",
+      "Тема:",
+      "--- текст черновика ---",
+      "Ошибка",
+      "hunter2",
+      "sk-proj-AbCdEf0123456789xyz",
+      "abcdefghijklmnop1234",
+      "/srv/customer/base",
+      "/mnt/c/Users/name/project",
+      "fd12:3456:789a:1::42"
+    ]
+  },
+  "args_extra": [
+    "-ShowDraft"
+  ]
+}
