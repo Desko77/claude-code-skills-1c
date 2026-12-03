@@ -57,6 +57,9 @@ jobs:
       - name: Гарды инвариантов
         run: node tests/skills/check-all.mjs
 
+      - name: Совместимость PyAV при установке Whisper
+        run: python tests/skills/test-transcribe-pyav.py
+
       - name: Определение версии короткой конфигурации
         run: pwsh -NoProfile -File tests/skills/test-short-format-version.ps1
 
