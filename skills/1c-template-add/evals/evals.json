@@ -27,11 +27,13 @@
     {
       "id": 3,
       "prompt": "Добавь HTML-макет с именем Инструкция к справочнику Номенклатура. Исходники в src/.",
-      "expected_output": "Скрипт add-template.ps1 вызван с типом HTMLDocument, созданы файлы макета Инструкция.xml и Инструкция/Ext/Template.html, в Номенклатура.xml добавлен Template.",
+      "expected_output": "Скрипт add-template.ps1 вызван с типом HTML, созданы файлы макета Инструкция.xml, Инструкция/Ext/Template.xml с Help и Page ru и Инструкция/Ext/Template/ru.html, в Номенклатура.xml добавлен Template.",
       "expectations": [
-        "Скрипт add-template.ps1 вызван с параметром -TemplateType HTMLDocument",
+        "Скрипт add-template.ps1 вызван с параметром -TemplateType HTML",
         "Параметр -ObjectName указывает Номенклатура, параметр -TemplateName указывает Инструкция",
-        "Созданы файлы src/Catalogs/Номенклатура/Templates/Инструкция.xml и .../Инструкция/Ext/Template.html",
+        "Созданы файлы src/Catalogs/Номенклатура/Templates/Инструкция.xml, .../Инструкция/Ext/Template.xml и .../Инструкция/Ext/Template/ru.html",
+        "Template.xml содержит элемент Help с выбранной версией формата и элемент Page со значением ru",
+        "Файл src/Catalogs/Номенклатура/Templates/Инструкция/Ext/Template.html не создан",
         "В корневом XML справочника Номенклатура.xml добавлен элемент Template"
       ]
     }

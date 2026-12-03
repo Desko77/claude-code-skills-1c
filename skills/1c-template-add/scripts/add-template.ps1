@@ -273,6 +273,18 @@ $templateFilePath = Join-Path $templateExtDir "Template$($tmpl.Ext)"
 
 switch ($TemplateType) {
 	"HTML" {
+		$templateHelpPath = Join-Path $templateExtDir "Template.xml"
+		$helpXml = @"
+<?xml version="1.0" encoding="UTF-8"?>
+<Help xmlns="http://v8.1c.ru/8.3/xcf/extrnprops" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="$formatVersion">
+	<Page>ru</Page>
+</Help>
+"@
+		[System.IO.File]::WriteAllText($templateHelpPath, $helpXml, $encBom)
+
+		$templateDir = Join-Path $templateExtDir "Template"
+		New-Item -ItemType Directory -Path $templateDir -Force | Out-Null
+		$templateFilePath = Join-Path $templateDir "ru.html"
 		$content = @"
 <!DOCTYPE html>
 <html>
