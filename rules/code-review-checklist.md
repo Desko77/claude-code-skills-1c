@@ -202,4 +202,6 @@ Critical: N, High: N, Medium: N, Low: N
 
 Обязательные MCP-проверки при ревью - см. `1c-coding-standards.md` секция "Обязательные автоматические проверки" (шаги, throttling, fallback).
 
-**Fallback без MCP:** ручная проверка по `anti_patterns.md` + секциям Critical/High этого чек-листа.
+Маршрут проверки BSL задает `1c-bsl-check`. Не подменяйте EDT доступом к файлам или локальным CLI.
+
+**Fallback без MCP:** ручная проверка уже предоставленного текста по `anti_patterns.md` + секциям Critical/High этого чек-листа.

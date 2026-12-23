@@ -1,6 +1,23 @@
 {
   "_note": "Переносимые блоки: код, который живет копией в нескольких скилах и обязан совпадать. Храповик check-inline-drift держит РАЗБРОС от роста, но допускает расхождения; здесь требование строже - побайтовое совпадение и наличие точки вызова у каждого потребителя. Проверка: node tests/skills/check-shared-blocks.mjs. Список потребителей ведется руками: скил с блоком, но без записи - ошибка (забыли внести), запись без блока - тоже (перенос не доехал).",
   "blocks": {
+    "ai-edt-catalog-snapshot": {
+      "md": {
+        "маркер": "<!-- ai-edt-catalog-snapshot: начало -->",
+        "конец": "<!-- ai-edt-catalog-snapshot: конец -->",
+        "текст": "> Снимок каталога AI-EDT из его docs (`docs/tools/README.ru.md`) на выпуске 1.4.0 (`v1.4.0`, 16.12.2026): 156 имен\n> (155 - реестр групп `ToolCategory.java`, `ordinary_forms` - бандл обычных форм), под Canonical видно 53. Снимок не канон:\n> актуальный набор - `tools/list`, операции фасада - `operation=help`; обновлять пересборкой из docs.",
+        "потребители": [
+          "skills/ai-edt-tools/references/code-and-model.md",
+          "skills/ai-edt-tools/references/diagnostics-analysis-security.md",
+          "skills/ai-edt-tools/references/facades-workspace-and-git.md",
+          "skills/ai-edt-tools/references/gotchas-and-errors.md",
+          "skills/ai-edt-tools/references/infobase-debug-tests.md",
+          "skills/ai-edt-tools/references/metadata-forms-constructors.md",
+          "skills/ai-edt-tools/references/project-tags-agent-helpers.md",
+          "skills/ai-edt-tools/references/workflows.md"
+        ]
+      }
+    },
     "platform-verdict": {
       "описание": "Вердикт пакетного запуска платформы: четыре сигнала вместо кода возврата",
       "ps1": {

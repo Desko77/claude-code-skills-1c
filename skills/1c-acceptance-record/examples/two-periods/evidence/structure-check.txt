@@ -1,0 +1,15 @@
+SYNTHETIC STRUCTURE CHECK - acceptance-demo (test) - 2026-12-16T10:05:00+03:00
+version: Демо-конфигурация 1.0.0, extensions: none
+checks:
+- Document.РеализацияТоваров: exists
+- Document.РеализацияТоваров attribute УчитыватьВРезерве: Boolean, exists
+- Document.РеализацияТоваров attribute Количество: Number, exists
+- Document.РеализацияТоваров refs Товар/Склад: exist
+- AccumulationRegister.РезервыТоваров: exists
+- register dimension Номенклатура: exists
+- register resource Количество: Number, exists
+- register recorder Регистратор: exists
+- posting module ОбработкаПроведения: exists
+result: passed
+metadata errors: none
+note: structure check выполнен до сценарного прогона; данные синтетические.

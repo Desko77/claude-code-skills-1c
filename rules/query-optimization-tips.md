@@ -238,4 +238,4 @@ paths:
 
 - `validate_query` (ai-edt) - проверка синтаксиса и семантики запроса в контексте проекта
 - `validate_query` с `dcsMode=true` - для запросов СКД
-- `syntaxcheck` (1c-syntax-checker-mcp) - быстрая проверка синтаксиса без EDT
+- Вне EDT проверьте имена по выгрузке через `1c-query-validate`. `syntaxcheck(code)` проверяет только синтаксис фрагмента BSL, не текст запроса.

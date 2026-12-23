@@ -1,0 +1,38 @@
+{
+  "schema": "1c-fixture-state/1",
+  "fixtureId": "acceptance-reserve-two-periods",
+  "runId": "run-2",
+  "preparedAt": "2026-12-16T10:02:00+03:00",
+  "manifestHash": "sha256:c5f8f9df744b56e6665d9ed042f535055aa4af2ccba7aca0642ec4f5d6c6f90d",
+  "infobase": {"name": "acceptance-demo", "role": "test", "config": "Демо-конфигурация 1.0.0"},
+  "entities": [
+    {"key": "catalog.item.TOVAR1", "ref": "ref#item-1", "created": false, "reused": true, "fieldsVerified": true},
+    {"key": "catalog.warehouse.SKLAD1", "ref": "ref#warehouse-1", "created": false, "reused": true, "fieldsVerified": true},
+    {"key": "doc.A.2026-01", "ref": "ref#doc-a-jan", "created": false, "reused": true, "fieldsVerified": true},
+    {"key": "doc.B.2026-01", "ref": "ref#doc-b-jan", "created": false, "reused": true, "fieldsVerified": true},
+    {"key": "doc.A.2026-02", "ref": "ref#doc-a-feb", "created": false, "reused": true, "fieldsVerified": true},
+    {"key": "doc.B.2026-02", "ref": "ref#doc-b-feb", "created": false, "reused": true, "fieldsVerified": true}
+  ],
+  "verification": [
+    {"kind": "record", "key": "catalog.item.TOVAR1", "requirementId": "REQ-01", "expectation": "count=1, Наименование=Товар1", "fact": "count=1, Наименование=Товар1", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "record", "key": "catalog.warehouse.SKLAD1", "requirementId": "REQ-01", "expectation": "count=1, Наименование=Склад1", "fact": "count=1, Наименование=Склад1", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "record", "key": "doc.A.2026-01", "requirementId": "REQ-02", "expectation": "count=1, Проведен=false, УчитыватьВРезерве=true", "fact": "count=1, Проведен=false, УчитыватьВРезерве=true", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "record", "key": "doc.B.2026-01", "requirementId": "REQ-01", "expectation": "count=1, Проведен=false, УчитыватьВРезерве=false", "fact": "count=1, Проведен=false, УчитыватьВРезерве=false", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "record", "key": "doc.A.2026-02", "requirementId": "REQ-02", "expectation": "count=1, Проведен=false, УчитыватьВРезерве=true", "fact": "count=1, Проведен=false, УчитыватьВРезерве=true", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "record", "key": "doc.B.2026-02", "requirementId": "REQ-01", "expectation": "count=1, Проведен=false, УчитыватьВРезерве=false", "fact": "count=1, Проведен=false, УчитыватьВРезерве=false", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "movement", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.A.2026-01", "period": "2026-01", "requirementId": "REQ-02", "expectation": "expectedCount=0 до сценария", "fact": "rows=0", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "movement", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.B.2026-01", "period": "2026-01", "requirementId": "REQ-01", "expectation": "expectedCount=0 до сценария", "fact": "rows=0", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "movement", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.A.2026-02", "period": "2026-02", "requirementId": "REQ-02", "expectation": "expectedCount=0 до сценария", "fact": "rows=0", "verdict": "matched", "evidence": "evidence/fixture-state.json"},
+    {"kind": "movement", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.B.2026-02", "period": "2026-02", "requirementId": "REQ-01", "expectation": "expectedCount=0 до сценария", "fact": "rows=0", "verdict": "matched", "evidence": "evidence/fixture-state.json"}
+  ],
+  "rerun": {"previousRunId": "run-1", "created": 0, "reused": 6, "duplicates": 0, "verified": true},
+  "rollback": {
+    "explicitKeys": [],
+    "explicitRefs": [],
+    "sharedKeys": [
+      "catalog.item.TOVAR1", "catalog.warehouse.SKLAD1",
+      "doc.A.2026-01", "doc.B.2026-01", "doc.A.2026-02", "doc.B.2026-02"
+    ],
+    "note": "run-2 создал 0 объектов: собственный список удаления пуст, перечисленные ключи найдены до запуска и не удаляются"
+  }
+}

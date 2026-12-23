@@ -222,6 +222,58 @@ RULES_CONFIG = {
 
 EXCLUDE_SKILLS = {"skill-creator"}
 
+# В Cursor правила лежат с расширением .mdc и подключаются через globs, а не paths.
+RULE_LINK_RE = re.compile(r"edt-zip-export-pitfalls\.md\b")
+RULE_LINK_BYTES_RE = re.compile(rb"edt-zip-export-pitfalls\.md\b")
+RULE_TEXT_REPLACEMENTS = {
+    "mcp-tool-priority": (
+        ("по `paths`", "по `globs`"),
+    ),
+}
+
+# В Cursor входят только перечисленные отслеживаемые справочники и примеры.
+PUBLIC_DOCS = {
+    '1c-config-objects-spec.md',
+    '1c-configuration-spec.md',
+    '1c-dcs-spec.md',
+    '1c-defect-catalog-spec.md',
+    '1c-epf-spec.md',
+    '1c-erf-spec.md',
+    '1c-extension-spec.md',
+    '1c-form-spec.md',
+    '1c-help-spec.md',
+    '1c-role-spec.md',
+    '1c-specs-index.md',
+    '1c-spreadsheet-spec.md',
+    '1c-subsystem-spec.md',
+    '1c-support-state-spec.md',
+    '1c-xdto-spec.md',
+    'PromptEnhancer/исходный промпт.md',
+    'PromptEnhancer/обработанный промпт.md',
+    'build-spec.md',
+    'cf-guide.md',
+    'cfe-guide.md',
+    'db-guide.md',
+    'epf-guide.md',
+    'form-dsl-spec.md',
+    'form-guide.md',
+    'meta-dsl-spec.md',
+    'meta-guide.md',
+    'mxl-dsl-spec.md',
+    'mxl-guide.md',
+    'python-porting-guide.md',
+    'role-dsl-spec.md',
+    'role-guide.md',
+    'skd-dsl-spec.md',
+    'skd-guide.md',
+    'subsystem-guide.md',
+    'v8-project-guide.md',
+    'web-guide.md',
+    'web-spec.md',
+    'web-test-guide.md',
+    'web-test-recording-guide.md',
+}
+
 # Body text replacements for SKILL.md (order matters — longer patterns first)
 SKILL_TEXT_REPLACEMENTS = [
     # 1c-db-list:123
@@ -332,6 +384,9 @@ def convert_rule(source_path: Path, target_path: Path, dry_run: bool) -> str:
 
     content = source_path.read_text(encoding="utf-8")
     _, body = parse_frontmatter(content)
+    body = RULE_LINK_RE.sub("edt-zip-export-pitfalls.mdc", body)
+    for old, new in RULE_TEXT_REPLACEMENTS.get(stem, ()):
+        body = body.replace(old, new)
 
     mdc_fm = build_mdc_frontmatter(config["description"], config["globs"])
     result = mdc_fm + "\n\n" + body
@@ -405,6 +460,15 @@ def convert_skill(source_dir: Path, target_dir: Path, dry_run: bool) -> str:
             if not dry_run:
                 shutil.copy2(f, target_skill_dir / f.name)
 
+    if not dry_run:
+        for md_file in target_skill_dir.rglob("*.md"):
+            if not md_file.is_file():
+                continue
+            data = md_file.read_bytes()
+            updated = RULE_LINK_BYTES_RE.sub(b"edt-zip-export-pitfalls.mdc", data)
+            if updated != data:
+                md_file.write_bytes(updated)
+
     extra = f" + {', '.join(copied_dirs)}" if copied_dirs else ""
     return f"  {'[DRY] ' if dry_run else ''}skill: {skill_name}{extra}"
 
@@ -441,14 +505,14 @@ def convert_docs(source_dir: Path, target_dir: Path, dry_run: bool) -> list[str]
     if not dry_run:
         target_dir.mkdir(parents=True, exist_ok=True)
 
-    # Переносятся только файлы под контролем git: локальные заметки в docs/ (заметки выпуска,
-    # исключенные через .git/info/exclude) в зеркало не попадают.
+    # Контроль версий сам по себе не разрешает включение документа в поставку.
     tracked = subprocess.run(["git", "ls-files", "-z", "--", "."], cwd=source_dir,
                              capture_output=True)
     if tracked.returncode != 0:
         raise SystemExit(f"docs/: git ls-files не выполнился ({tracked.stderr.decode('utf-8', 'replace').strip()}) - "
                          "без списка отслеживаемых файлов в зеркало ушли бы и локальные")
-    items = [source_dir / name for name in tracked.stdout.decode("utf-8").split(chr(0)) if name]
+    items = [source_dir / name for name in tracked.stdout.decode("utf-8").split(chr(0))
+             if name in PUBLIC_DOCS]
     selected = {item.relative_to(source_dir).as_posix() for item in items}
     # Файлы, которые прежние прогоны положили в зеркало, а в списке их нет, удаляются:
     # иначе однажды скопированная локальная заметка оставалась бы в зеркале навсегда.
@@ -500,6 +564,14 @@ def convert_tests(source_dir: Path, target_dir: Path, dry_run: bool) -> list[str
     # конвертером. Сверка копий там дала бы предупреждение на каждом прогоне, поэтому
     # поле снимается, а остальные проверки корпуса работают как есть.
     corpus_manifest = Path("skills/cases/humanize-scan/corpus/manifest.json")
+    # В зеркале правила лежат с расширением .mdc, а гард каталога фасадов ищет ссылки
+    # в rules/*.md. При переносе пути правил переводятся на .mdc, а git grep смотрит и .mdc.
+    facades_test = Path("skills/check-ai-edt-facades.mjs")
+    facades_test_replacements = (
+        ("rules/mcp-tool-priority.md", "rules/mcp-tool-priority.mdc"),
+        ("rules/edt-thick-client-monopoly.md", "rules/edt-thick-client-monopoly.mdc"),
+        ("'--', '*.md']", "'--', '*.md', '*.mdc']"),
+    )
 
     if not dry_run:
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -518,6 +590,11 @@ def convert_tests(source_dir: Path, target_dir: Path, dry_run: bool) -> list[str
                 for entry in data.get("files", []):
                     entry.pop("source", None)
                 text = json.dumps(data, ensure_ascii=False, indent=2) + chr(10)
+                (target_dir / rel).write_text(text, encoding="utf-8", newline=chr(10))
+            elif rel == facades_test:
+                text = item.read_text(encoding="utf-8")
+                for old, new in facades_test_replacements:
+                    text = text.replace(old, new)
                 (target_dir / rel).write_text(text, encoding="utf-8", newline=chr(10))
             else:
                 shutil.copy2(item, target_dir / rel)

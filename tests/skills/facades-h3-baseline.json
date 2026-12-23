@@ -1,0 +1,38 @@
+{
+  "facades-artifacts-and-support.md": [
+    "`mxl_workshop` - табличный макет MXL",
+    "`extension_workshop` - расширения конфигурации",
+    "`xdto_workshop` - XDTO-пакеты",
+    "`external_object_workshop` - внешние отчеты и обработки",
+    "`external_data_source_workshop` - внешние источники данных",
+    "`support_registry` - реестр поддержки поставщика"
+  ],
+  "facades-code-debug-diagnostics.md": [
+    "`code_search` - поиск и навигация по коду",
+    "`launch_debugger` - полный цикл отладки",
+    "`diagnostics` - диагностика и валидация",
+    "`insights` - аналитика конфигурации",
+    "`security_audit` - аудит безопасности",
+    "`naparnik` - вопрос 1С:Напарнику из EDT (0.2.55)"
+  ],
+  "facades-infobase-health-and-reference.md": [
+    "`infobase_admin` - жизненный цикл информационной базы",
+    "`/health` - состояние экземпляра",
+    "`yaxunit_tests` - запуск и отладка YAxUnit",
+    "`docs_lookup` - документация платформы и объектов"
+  ],
+  "facades-metadata-and-dcs.md": [
+    "`edit_metadata` - универсальный конструктор метаданных",
+    "`dcs_workshop` - схема компоновки данных"
+  ],
+  "facades-workspace-and-git.md": [
+    "`project_admin` - проекты и рабочее пространство",
+    "`git` - репозиторий проекта внутри EDT",
+    "`workspace_marks` - метки рабочего пространства",
+    "`cluster_admin` - кластеры навигатора",
+    "`tag_admin` - запись меток метаданных (0.2.58)",
+    "`config_io` - импорт и экспорт",
+    "Задачи MCP - отказ и результат",
+    "Отказ несет следующий вызов, каталог - класс инструмента (0.2.52)"
+  ]
+}

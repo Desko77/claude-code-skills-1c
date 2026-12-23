@@ -1,0 +1,7 @@
+SCENARIO NOT RUN - acceptance-demo (test) - 2026-12-16T10:20:05+03:00
+requirement: REQ-01
+reason: structure check failed (register resource Количество not found)
+actions executed: none
+documents posted: none
+register rows written: none
+note: результат сценария не получен; ошибка метаданных зафиксирована отдельно в structure-check.txt.

@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "requirementId": "REQ-02",
+  "period": "2026-01",
+  "infobase": "acceptance-demo",
+  "sourceState": {"recorderKey": "doc.A.2026-01", "posted": false, "registerRows": 0},
+  "action": {
+    "type": "posting",
+    "operation": "post document",
+    "object": "doc.A.2026-01",
+    "period": "2026-01",
+    "executed": true,
+    "evidence": "execution log entry synthetic-2026-01-15-A"
+  },
+  "fact": {
+    "register": "AccumulationRegister.РезервыТоваров",
+    "rows": [
+      {"recorder": "doc.A.2026-01", "period": "2026-01", "item": "Товар1", "quantity": 3, "direction": "Приход"}
+    ]
+  },
+  "expectation": {"item": "Товар1", "quantity": 3, "direction": "Приход", "period": "2026-01"},
+  "verdict": "passed"
+}

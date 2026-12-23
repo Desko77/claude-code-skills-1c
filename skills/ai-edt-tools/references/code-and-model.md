@@ -1,10 +1,10 @@
 # AI-EDT: Исследование модели / Исходный код BSL
 
-> Снимок каталога инструментов AI-EDT из его docs (`docs/tools/README.ru.md`) на ревизии
-> `4fb31770`, снят 28.07.2026. На момент снятия 118 имен сходились с реестром групп `ToolCategory.java`.
-> Снимок НЕ канон и НЕ полон: рабочее дерево проекта уходит вперед (пример - `find_dead_code`, есть в коде,
-> нет ни в реестре групп, ни в docs). Актуальный набор инструментов сессии - `tools/list`, каталог операций
-> фасада - `operation=help`. Обновлять пересборкой из docs проекта, а не правкой руками.
+<!-- ai-edt-catalog-snapshot: начало -->
+> Снимок каталога AI-EDT из его docs (`docs/tools/README.ru.md`) на выпуске 1.4.0 (`v1.4.0`, 16.12.2026): 156 имен
+> (155 - реестр групп `ToolCategory.java`, `ordinary_forms` - бандл обычных форм), под Canonical видно 53. Снимок не канон:
+> актуальный набор - `tools/list`, операции фасада - `operation=help`; обновлять пересборкой из docs.
+<!-- ai-edt-catalog-snapshot: конец -->
 
 ## Исследование модели
 
@@ -43,7 +43,8 @@
 | Инструмент | Режим | Назначение |
 |---|---|---|
 | `read_module_source` | Чтение | Читает BSL-модуль целиком или по диапазону строк. |
-| `write_module_source` | Изменение | Записывает модуль. Режимы шире, чем replace / append / searchReplace: есть `replaceMethod` (заменяет метод вместе с его ведущей шапкой), `replaceLines` (с проверкой `expectedText`), `insertBefore` / `insertAfter`, `replaceMethods` (несколько методов атомарно). В режимах append, insertBefore и insertAfter вставленный целый метод отделяется пустой строкой от соседнего кода (0.2.57). **Перед первой записью в модуль прочитать `rules/edt-bsl-write-safety.md`: голый `replace` перезаписывает модуль целиком и затирает чужой код.** `normalizeInvalidCharacters` (по умолчанию true) заменяет тире U+2012-U+2015 и U+2212 дефисом, U+00A0 - пробелом, U+00AD убирает, вне строковых литералов BSL; ответ несет `invalidCharactersReplaced` и `invalidCharactersPositions` (строка и колонка, первые 50 - с пометкой, когда список обрезан). |
+| `write_module_source` | Изменение | Записывает модуль: `replaceMethod`, `replaceLines` (`expectedText`), `insertBefore` / `insertAfter`, `replaceMethods` (атомарно) и `replace`; в режимах вставки целый метод отделяется пустой строкой (0.2.57). **Перед первой записью прочитать `rules/edt-bsl-write-safety.md`: голый `replace` затирает чужой код.** `normalizeInvalidCharacters` (true) заменяет U+2012-U+2015, U+2212, U+00A0, убирает U+00AD вне строк; ответ несет `invalidCharactersReplaced` и `invalidCharactersPositions`. |
+| `remove_method` | Изменение | Удаляет метод BSL: `projectName`, `modulePath`, `methodName`, `mode` (`preview`/`apply`), `token` (для apply), `validateAfterWrite`, `confirmFullReplace`. Preview отдает `spanText`, `startLine`/`endLine`, `token` (SHA-256 текста), не пишет. Apply со старым `token` отказывает до записи; удаление идет через `write_module_source deleteLines` (`expectedText` спана), действуют синтаксис, несохраненные правки, защита >50% и провайдер. Дубликат - `ambiguous`; `status=removed` после сверки, `status=unknown` перечитать без повтора. Под запретом записи preview отвечает, apply отказывает до чтения. `confirmFullReplace` (по умолчанию false): true при модуле длиннее 10 строк и округленной доле удаления >50%, только после предпросмотра. |
 | `get_module_structure` | Чтение | Возвращает методы, области, параметры и контексты выполнения. Границы области - от пары `#Область` / `#КонецОбласти` в тексте и модели: конец на строке закрывающей директивы, незакрытая область - до последней строки модуля; `Params` читает подпись, разбитую на строки, сохраняя скобки умолчаний. |
 | `list_modules` | Чтение | Показывает BSL-модули проекта с фильтрами. |
 | `search_in_code` | Чтение | Выполняет текстовый или regex-поиск по BSL. |
@@ -52,6 +53,7 @@
 | `go_to_definition` | Чтение | Разрешает символ и возвращает место определения. |
 | `get_symbol_info` | Чтение | Возвращает hover/type information в позиции BSL. |
 | `validate_query` | Чтение | Проверяет синтаксис и семантику запроса 1С. |
+| `validate_module_queries` | Чтение | Все статически восстановимые запросы модуля: `projectName`, `modulePath`, `methodName` (неизвестное имя - отказ со списком), `dcsMode`. Один снимок, вердикты `valid`, `invalid` (`errorCount`, `warningCount`, `issues`; предупреждения тоже invalid), `notChecked` (`reason`: динамика, молчание, отказ) с `startLine`/`endLine`/`methodName`. Пустой скан - `note` без `allValid`, не успех; временные таблицы не переносятся; сломанный модуль - отказ. |
 | `code_search` | Фасад · Чтение | Объединяет поиск, ссылки, определения, hierarchy и content assist. |
 
 ### `read_module_source` / `read_method_source` - выбор источника (AI-EDT 1.0.0)
@@ -122,3 +124,10 @@
 
 `unchanged:true` возвращается только при точном совпадении байтов синхронизированного файла:
 перезаписи и принудительного экспорта нет. Файл в состоянии out-of-sync таким ответом не считается.
+
+**Защита записи (1.4.0).** `dryRun=true` показывает diff (`### Hunk 1 (old 4-9, new 4-10)`), после 40 строк -
+`diffCapped`; не пишет и отдает `wouldBeRevisionDigest`. Запись возвращает `revisionDigest` (SHA-256 текста,
+он же `token` `remove_method`); `expectedRevisionDigest` следующей правки отказывает до записи при
+измененном модуле, называя обе суммы. `mode=copyMethods` (`sourceModulePath`, `methodNames` 1..20,
+`sourceProjectName`) копирует методы с описаниями и `&`-директивами; ответ - `copiedMethods`, `missingMethods`;
+конфликт имени или нет всех методов - отказ.

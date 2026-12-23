@@ -5,37 +5,24 @@ description: "EDT-based 1C:Enterprise (1С:Предприятие 8.3+) developm
 
 # AI-EDT MCP Tools
 
-MCP-сервер **ai-edt** дает прямой доступ к семантическому индексу EDT (BM model), платформенной
-документации, проверкам, отладке и конструкторам метаданных. Работает через живой экземпляр EDT. Semantic-
-операции (ссылки, определения, иерархия вызовов, структура модуля) идут по BM-модели и AST, а не по
-текстовому совпадению; текстовый и regex-поиск в каталоге тоже есть (`code_search operation=text_search`).
+[AI-EDT](https://github.com/Desko77/ai-edt) работает внутри запущенной 1C:EDT ([update site](https://desko77.github.io/ai-edt/)). Ссылки, определения, иерархия вызовов и структура модуля читаются из BM-модели и AST; для поиска по тексту и регулярным выражениям есть `code_search operation=text_search`. В `references/` выбирайте справочник нужного инструмента или фасада.
 
-Каталог инструментов вынесен в `references/` - читай нужный файл по ситуации, а не весь набор.
-
-> **Навык написан под [AI-EDT](https://github.com/Desko77/ai-edt)** - MCP-сервер работает плагином
-> внутри запущенной 1C:EDT (update site: https://desko77.github.io/ai-edt/). Весь каталог в
-> `references/` описывает именно его: больше сотни операций, свернутых в **фасады** с маршрутизацией
-> через `operation=`.
->
-> Если подключен ДРУГОЙ MCP-плагин для EDT, этот каталог к нему неприменим: там свой набор
-> инструментов, свои имена и фасадов может не быть вовсе - вызов вида
-> `diagnostics operation=get_project_errors` вернет ошибку. Ключ сервера тоже свой. Порядок в этом
-> случае: взять фактические имена из `tools/list` сессии и работать по документации своего плагина;
-> общие принципы навыка (что проверять после правки, чего не подменять ручной правкой файлов)
-> остаются в силе.
+> Каталог относится только к AI-EDT. Для другого MCP-плагина сверяйте ключ сервера, имена инструментов и операции с `tools/list` и его документацией. Проверки после правок и запрет ручных правок файлов EDT действуют и там.
 
 ## Vanessa: контракт владения клиентом
 
-При `Pending` опрашивайте тот же `runKey`, не запускайте сценарий повторно. `cleanupRequired=true` с `retryable=true` означает незавершенное освобождение containment: повторный запрос по тому же ключу повторяет очистку. `retryable=false` означает ошибку освобождения hold/claim и требует разбора, а не нового запуска. Если в ответе `cleanupRequired=true` поле `retryable` отсутствует, это не разрешает новый запуск или повтор мутации; сначала выясните состояние удержанного `runKey` и ресурсов. В ответах Pending и незавершенной очистки `containmentProof` содержит записанное доказательство, не текущую проверку живости; обычный итоговый ответ может не содержать это поле. `notYetProven` не доказывает завершение процессов. `jobObjectActiveProcessesZero` означает наблюденный выход корня и нулевой счет процессов job; `rootHandleExit` относится к удержанному корню, не назначенному в job. Эти сведения уточняют старый снимок каталога в references. На приемочном стенде Windows подтверждены членство TestClient в Job Object Vanessa, нулевой счет после отмены и сохранение независимого TestClient при штатном завершении и отмене. Результат относится к проверенной конфигурации запуска.
+При `Pending` опрашивайте прежний `runKey`. Если `cleanupRequired=true`, только `retryable=true` разрешает повтор очистки по тому же ключу. При `retryable=false` разберите сбой освобождения hold/claim. Без `retryable` проверьте состояние ключа и ресурсов; не повторяйте мутацию или запуск.
+
+`containmentProof` в `Pending` и при незавершенной очистке хранит наблюдение, а не текущую проверку живости; в итоговом ответе его может не быть. `notYetProven` не подтверждает выход процессов. `jobObjectActiveProcessesZero` подтверждает выход корня и нулевой счет Job Object; `rootHandleExit` относится к корню вне Job Object. На проверенной конфигурации Windows TestClient входил в Job Object Vanessa, после отмены счет был нулевым; отдельный TestClient сохранялся при завершении и отмене. См. `references/infobase-debug-tests.md`.
 
 ## When to Use
 
 - Анализ и правка BSL: модули, методы, ссылки, вызовы, рефакторинг.
 - Метаданные: чтение, создание, изменение, удаление, переименование с каскадом.
 - Управляемые формы: структура, скриншот из WYSIWYG-редактора, правка без ручного XML.
-- Обычные формы EDT (`Form.oform`): `ordinary_forms` для раскладки, создания, импорта и
-  `inspect_layout`; модуль доступен стандартным инструментам модулей. Аргументы -
-  `references/ordinary-forms.md`.
+- Обычные формы EDT (`Form.oform`): `ordinary_forms` для раскладки, импорта и `inspect_layout`; модуль -
+  стандартным инструментам, аргументы - `references/ordinary-forms.md`. Вкладки "Форма"/"Модуль" (BSL),
+  `Ctrl+S`; при конфликте черновик остается (1.3.0).
 - Запросы 1С: валидация синтаксиса и семантики до запуска.
 - Ошибки проекта, обновление ИБ, юнит-тесты YAxUnit, отладка и профилирование.
 
@@ -88,7 +75,7 @@ MCP `resources/read` с `uri=aiedt://guidance`. Он отражает досту
 | `docs_lookup` | документация платформы и встроенная справка объектов |
 | `workspace_marks` | теги, объекты по тегам, закладки, задачи |
 | `cluster_admin` | читать и изменять иерархию кластеров навигатора: коллекции, вложенные папки, размещение объектов |
-| `tag_admin` | создание, изменение, удаление, назначение и снятие меток; `dryRun` и доступ под пресетами - раздел `tag_admin` в `references/facades.md` |
+| `tag_admin` | создание, изменение, удаление, назначение и снятие меток; `dryRun` и доступ под пресетами - раздел `tag_admin` в `references/facades-workspace-and-git.md` |
 | `git` | репозиторий проекта внутри EDT: статус, ветки, история, коммит названных файлов, переход по веткам, изменения файла и его возврат из коммита, точка восстановления перед объединением и ее удаление (записи гасятся как `git_commit` / `git_checkout` / `git_revert_file` / `git_create_merge_restore_point` / `git_delete_merge_restore_point`) |
 | `yaxunit_tests` | юнит-тесты YAxUnit; `installYaxunit=true` устанавливает движок и подтверждает оба флага безопасности снятыми, если не `yaxunitUnsafeMode=false` |
 
@@ -96,31 +83,36 @@ MCP `resources/read` с `uri=aiedt://guidance`. Он отражает досту
 удалены - звать их бесполезно. Запрос или чтение данных живой базы - скил `1c-mcp-toolkit` (обработка по HTTP). Отладка отдает только состояние исполнения текущего кадра
 (`get_variables`, `evaluate_expression`), а не таблицы базы.
 
-**Одно исключение - журнал регистрации** (с 0.2.27): `infobase_admin operation=read_event_log` читает журнал
-ФАЙЛОВОЙ базы прямо из плагина - кто входил, что проводилось, какие обновления платформа отвергла.
-Отбор по `from` / `to` / `event` / `user` / `severity`; `severity` сравнивается точно и принимает буквы
-`I`, `W`, `E`, `N` и полные имена важности. Исключение событий через `excludeEvents` - раздел
-`infobase_admin` в `references/facades.md`. Это не запрос к данным: журнал лежит файлами рядом с базой.
-Серверная база и однофайловый формат `1Cv8.lgd` отвечают именованным отказом, а не пустым списком.
+**Единственное исключение - журнал регистрации файловой базы** (с 0.2.27): `infobase_admin operation=read_event_log`
+читает журнал файлами рядом с базой, без платформы; серверная база и `1Cv8.lgd` отвечают именованным отказом.
+Отборы - раздел `infobase_admin` в `references/facades-infobase-health-and-reference.md`. Это не запрос к данным.
 
-**Конфигурация и изменения самой базы** (0.2.56): `config_io operation=export_database_configuration` /
-`export_database_extension` выгружают конфигурацию или расширение из базы в `.cf` / `.cfe`;
-`sync_control operation=retrieve_database_changes` подтягивает сделанные в базе изменения в проект -
-направление, обратное `update_database`; `export_database_snapshot` / `restore_database_snapshot` выгружают
-и загружают всю базу одним `.dt`, загрузка не начинается без резервной копии и помечает хранимую копию `ConfigDumpInfo.xml`: инкрементальное
-`update_database` отказывает до `rebuild_dump_info`. Доводы и отказы -
+Для бэкапа CF/CFE сверьте проект, ИБ, цель и путь. Не запускайте обновление. Примите только успешный итог
+и свежий непустой файл этого запуска. Условия сверки - `edt-thick-client-monopoly`.
 
-**Напарник 1.0.8** (с 0.2.57): мост `naparnik` принимает 1С:Напарник 1.0.8 наряду с 1.0.7; `status`
-отвечает `supportedVersion: "1.0.7, 1.0.8"`, ответы `ask` не изменились.
-`references/facades.md`.
+**Конфигурация и изменения самой базы** (0.2.56): `config_io` `export_database_configuration` / `export_database_extension`
+выгружают конфигурацию или расширение, канонический
+`infobase_admin operation=sync_control syncOperation=retrieve_database_changes` подтягивает изменения в
+проект (standalone `sync_control operation=...` скрыт под Canonical; `replaceLocal=true` заменяет
+локальные правки), `export_database_snapshot` / `restore_database_snapshot` - вся база одним `.dt`.
+Доводы - `references/facades-workspace-and-git.md`, `references/facades-infobase-health-and-reference.md`.
 
-Состав операций каждого фасада - `references/facades.md`, здесь только маршрут: перечни операций намеренно
+**Напарник 1.0.7, 1.0.8 и 1.1.0** (1.1.0 - с 1.3.1): мост `naparnik` принимает все три версии;
+`operation=status` отвечает `supportedVersion: "1.0.7, 1.0.8, 1.1.0"`.
+
+Состав операций каждого фасада - файлы `references/facades-*.md`, здесь только маршрут: перечни операций намеренно
 не дублируются, иначе два списка расходятся.
 
 Не фасады, вызываются напрямую: `vanessa` (сценарии Vanessa Automation, снимок формы работающей 1С -
 доводы в каталоге инструментов), `self_status`, конструкторы `dcs_workshop` (СКД),
 `mxl_workshop` (табличные документы), `xdto_workshop` (XDTO-пакеты), `extension_workshop` (расширения и
 заимствование), `external_object_workshop` (внешние обработки и отчеты), `external_data_source_workshop`.
+
+Для `.feature` с профилями Vanessa передайте `launchConfigurationName` (явный пользователь,
+допустим пустой пароль) и `testClientProfile` (у каждого пользователя 1С свои). В `.feature`
+обязателен литерал `$$TestClientProfile$$`; шаг `И я закрываю TestClient "$$TestClientProfile$$"` -
+рекомендация, не условие допуска плагина. Нет профиля - отказ. При `infobaseRestored=false`
+и `retryable=false` восстановите ИБ в EDT, не повторяйте.
 
 Часть standalone-инструментов поглощена фасадами и остается backward-compat алиасами (примеры):
 `get_project_errors` / `clean_project` / `revalidate_objects` -> `diagnostics`; `debug_launch` /
@@ -132,16 +124,20 @@ MCP `resources/read` с `uri=aiedt://guidance`. Он отражает досту
 Ниже и в references имена операций пишутся короткой формой для узнаваемости.
 
 Поглощены НЕ все. Самостоятельными остаются, в частности, `write_module_source`, `validate_query`,
-`get_edt_version`, `read_module_source`, `read_method_source`, `get_module_structure`, `list_modules`,
-`ai_context`, `diff_module`, `get_form_structure`, `get_form_screenshot`, `code_review`. Список не
-исчерпывающий - сверяться с `tools/list` и `references/facades.md`. Записи BSL в `code_search` нет вовсе:
-он только читает.
+`validate_module_queries`, `remove_method`, `get_edt_version`, `read_module_source`, `read_method_source`,
+`get_module_structure`, `list_modules`, `ai_context`, `diff_module`, `get_form_structure`,
+`get_form_screenshot`, `code_review`. Список не исчерпывающий - сверяться с `tools/list` и
+`references/facades-code-debug-diagnostics.md`. Записи BSL в `code_search` нет вовсе: он только читает.
 
 ## Навигация по references
 
 | Нужно | Файл |
 |---|---|
-| Операции фасадов, baseline диагностик, типы и умолчания создания, графы, `/health`, статусы задач MCP | `references/facades.md` |
+| Рабочее пространство, Git, метки, кластеры, импорт и экспорт, статусы задач MCP, вызов через фасад | `references/facades-workspace-and-git.md` |
+| Информационная база, `/health`, YAxUnit, документация платформы | `references/facades-infobase-health-and-reference.md` |
+| Поиск кода, отладка, диагностика, графы, аудит, Напарник | `references/facades-code-debug-diagnostics.md` |
+| Метаданные и схема компоновки данных | `references/facades-metadata-and-dcs.md` |
+| Макеты, расширения, XDTO, внешние отчеты и обработки, источники данных, поддержка | `references/facades-artifacts-and-support.md` |
 | Чтение и запись BSL: допустимые пути, `unchanged`, поиск неиспользуемых методов | `references/code-and-model.md` |
 | Создание и правка метаданных, формы, макеты, конструкторы | `references/metadata-forms-constructors.md` |
 | Обычные формы EDT, контейнер Form.oform, раскладка, модуль и импорт | `references/ordinary-forms.md` |
@@ -151,10 +147,8 @@ MCP `resources/read` с `uri=aiedt://guidance`. Он отражает досту
 | Готовый порядок вызовов под конкретную задачу | `references/workflows.md` |
 | Теги ошибок, троттлинг, грабли, большие конфигурации, sync_control | `references/gotchas-and-errors.md` |
 
-Каталог в `references/` - снимок docs AI-EDT на ревизии `4fb31770` (28.07.2026), 118 имен сверены с
-реестром групп `ToolCategory.java`. **Снимок отстает от рабочего дерева форка**: там уже появляются
-инструменты, которых нет ни в реестре групп, ни в docs (например `find_dead_code`), а число 118 полноты не
-доказывает.
+Каталог в `references/` - снимок `docs/tools/README.ru.md` AI-EDT 1.4.0 (156 имен, под Canonical 53; шапка -
+общий блок); отстает от рабочего дерева.
 
 Инструмент не нашелся в каталоге - не считать, что его нет, и не уходить в ручной обход. Порядок поиска:
 `tools/list` текущей сессии (там актуальный набор с учетом пресета) -> `operation=help` у профильного фасада
@@ -168,15 +162,16 @@ MCP `resources/read` с `uri=aiedt://guidance`. Он отражает досту
 Полный список обязательных проверок с лимитами - `rules/mcp-tool-priority.md`, раздел "Обязательные
 проверки" (единственный источник). Здесь только то, без чего скил применять нельзя.
 
-1. **BSL пишется через `write_module_source`**, а не Edit/Write по `.bsl`: иначе EDT не увидит правку до
-   refresh, теряется авто-валидация и подсчет строк. Перед первой записью в модуль -
-   `rules/edt-bsl-write-safety.md`: там безопасные режимы (`replaceMethod`, `replaceLines` с
-   `expectedText`, вставки `insertBefore` / `insertAfter`) и почему голый `replace` затирает модуль.
+1. **BSL пишется через `write_module_source`**, а не Edit/Write по `.bsl` (режимы - `rules/edt-bsl-write-safety.md`).
+   Метод удаляет `remove_method` (1.3.0): `mode=preview` дает спан и `token`, `mode=apply` с ним пишет;
+   удаление >50% строк модуля длиннее 10 требует `confirmFullReplace=true` после проверки предпросмотра.
 2. **Формы правятся form-операциями `edit_metadata`**, а не ручным XML в `.form`.
-3. **`validate_query` после каждого написанного или измененного запроса**, не копя до конца; для СКД -
-   `dcsMode=true`.
-4. **`validate_for_export` перед любой записью конфигурации в ИБ и перед сборкой артефактов**, включая
-   неявную запись у `yaxunit_tests`. Findings блокируют операцию.
+3. **`validate_query` после каждого запроса**; для СКД - `dcsMode=true`. Все запросы модуля проверяет
+   `validate_module_queries` (1.3.0): `valid` / `invalid` / `notChecked` с причиной; пустой скан - не успех.
+4. **`validate_for_export` перед записью в ИБ и сборкой артефактов**, включая неявную запись у
+   `yaxunit_tests`. `bypassedCheckIds` пропускает все находки указанных типов проверок (убедитесь, что
+   среди них нет находок задачи); пропущенное - в `bypassedFindings`/`bypassedCount`, `skipValidation=true`
+   отключает всю проверку без отчета (`mcp-tool-priority.md`).
 
 Остальные обязательные проверки (`ask_1c_ai` с обязательной верификацией его замечаний, порядок
 `revalidate_objects` -> `get_project_errors`, лимиты итераций, поведение при отказе сервера) не
@@ -194,12 +189,20 @@ MCP `resources/read` с `uri=aiedt://guidance`. Он отражает досту
 - Тяжелые выборки уводить в субагента, чтобы сырье не оседало в основном контексте. Детали и запреты -
   `references/gotchas-and-errors.md`.
 
+## Инструменты по требованию (DSH)
+
+В DSH инструмент AI-EDT загружается через `<сервер>__load_tools`; `unknown tool "..."` - не загружен (`mcp-tool-priority.md`).
+
 ## Обработка ошибок
 
 Не ретраить вслепую: сигналы `Pending`/`runKey`, `propertyMismatch`, `requiresCascadeForms`,
 `*ApiNotFound`, `BSL model is not available` требуют разных действий. Полная таблица - 
 `references/gotchas-and-errors.md`. Лимиты повторов и правило остановки (сменить подход, а не бросить
 задачу) заданы в `rules/mcp-tool-priority.md`, раздел "Троттлинг и ошибки" - там единственный источник.
+
+**Имя аргумента проверяется так же, как имя инструмента** (1.4.0): неизвестный аргумент - отказ пишущего
+или предупреждение с `ignoredArguments` у читающего; `uiBusy` - запись не началась, сначала
+`diagnostics operation=model_availability` (`mcp-tool-priority.md`, `references/diagnostics-analysis-security.md`).
 
 Подтвержденный дефект плагина или пожелание к нему - issue в `Desko77/ai-edt` через скил `report-issue`:
 воспроизведение, поиск дубликата, обезличенный черновик, отправка только с согласия пользователя. Не дефект

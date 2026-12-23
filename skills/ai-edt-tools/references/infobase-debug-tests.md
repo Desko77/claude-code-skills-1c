@@ -1,10 +1,10 @@
 # AI-EDT: Информационная база и запуск / Отладка и профилирование
 
-> Снимок каталога инструментов AI-EDT из его docs (`docs/tools/README.ru.md`) на ревизии
-> `4fb31770`, снят 28.07.2026. На момент снятия 118 имен сходились с реестром групп `ToolCategory.java`.
-> Снимок НЕ канон и НЕ полон: рабочее дерево проекта уходит вперед (пример - `find_dead_code`, есть в коде,
-> нет ни в реестре групп, ни в docs). Актуальный набор инструментов сессии - `tools/list`, каталог операций
-> фасада - `operation=help`. Обновлять пересборкой из docs проекта, а не правкой руками.
+<!-- ai-edt-catalog-snapshot: начало -->
+> Снимок каталога AI-EDT из его docs (`docs/tools/README.ru.md`) на выпуске 1.4.0 (`v1.4.0`, 16.12.2026): 156 имен
+> (155 - реестр групп `ToolCategory.java`, `ordinary_forms` - бандл обычных форм), под Canonical видно 53. Снимок не канон:
+> актуальный набор - `tools/list`, операции фасада - `operation=help`; обновлять пересборкой из docs.
+<!-- ai-edt-catalog-snapshot: конец -->
 
 ## Информационная база и запуск
 
@@ -61,7 +61,7 @@
 У `yaxunit_tests mode=run` `timeoutSeconds` ограничивает ожидание ответа. Deadline до запуска,
 `Pending` живого клиента, принадлежность отчета текущему прогону и сверка имен из `tests`/`modules`
 по полям `testsInReport`, `missingInReport`, `namedInCall`, `foundInReport` -
-`references/facades.md`, раздел `yaxunit_tests`.
+`references/facades-infobase-health-and-reference.md`, раздел `yaxunit_tests`.
 
 Если передан непустой `featurePath` Vanessa и этот путь не существует, отказ перечисляет до пяти
 файлов `.feature` из родительского каталога указанного пути или ближайшего существующего
