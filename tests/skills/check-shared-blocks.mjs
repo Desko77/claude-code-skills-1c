@@ -16,17 +16,20 @@
 //      (забыли внести), запись без блока - тоже (перенос не доехал).
 //
 // Манифест: tests/skills/shared-blocks.json
-// Запуск:  node tests/skills/check-shared-blocks.mjs [--list]
+// Для Markdown точка вызова не нужна; --apply обновляет только Markdown-копии.
+// Запуск:  node tests/skills/check-shared-blocks.mjs [--list] [--apply]
 // Выход 1 при расхождении.
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)));
-const SKILLS = resolve(ROOT, '../..', 'skills');
+const REPO = resolve(ROOT, '../..');
+const SKILLS = join(REPO, 'skills');
 const MANIFEST = join(ROOT, 'shared-blocks.json');
 
 const listMode = process.argv.includes('--list');
+const applyMode = process.argv.includes('--apply');
 
 // Сравнивается смысл, а не оформление: отступы и пустые строки снимаются. Комментарии, наоборот,
 // остаются - в переносимом блоке они часть содержимого и расходиться не должны.
@@ -89,9 +92,57 @@ const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8')).blocks;
 const problems = [];
 let checked = 0;
 
+function checkMarkdown(blockName, spec) {
+  const { маркер: marker, конец: endMarker, текст: canon, потребители: consumers } = spec;
+  const prefix = `${blockName}/md`;
+  const remaining = new Set(consumers);
+  const changes = [];
+  const normalizeMd = (text) => normalize(text).split('\n').map((line) => line.trimStart()).join('\n');
+
+  for (const entry of readdirSync(SKILLS, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    const file = join(entry.parentPath, entry.name);
+    const path = relative(REPO, file).split(sep).join('/');
+    const text = readFileSync(file, 'utf8');
+    const start = text.indexOf(marker);
+    const end = text.indexOf(endMarker);
+    if (start < 0 && end < 0) continue;
+    if (!remaining.delete(path)) {
+      problems.push(`${prefix}: ${path} несет маркер, но его нет в списке потребителей`);
+      continue;
+    }
+    const from = start + marker.length;
+    if (start < 0 || end < from || text.includes(marker, from) || text.includes(endMarker, end + endMarker.length)) {
+      problems.push(`${prefix}: ${path} - нужна одна пара маркеров начала и конца блока`);
+      continue;
+    }
+    const body = text.slice(from, end);
+    if (applyMode) {
+      const eol = text.includes('\r\n') ? '\r\n' : '\n';
+      const replacement = eol + canon.replace(/\r?\n/g, eol) + eol;
+      if (body !== replacement) changes.push({ file, path, text: text.slice(0, from) + replacement + text.slice(end) });
+    } else if (normalizeMd(body) !== normalizeMd(canon)) {
+      problems.push(`${prefix}: ${path} - блок разошелся с каноном манифеста`);
+    }
+  }
+  for (const path of remaining) {
+    problems.push(`${prefix}: ${path} - блока нет, а файл в списке потребителей`);
+  }
+  for (const change of changes) {
+    writeFileSync(change.file, change.text, 'utf8');
+    console.log(`Обновлен: ${change.path}`);
+  }
+  checked += consumers.length;
+  if (listMode) console.log(`${prefix}: потребителей ${consumers.length}, эталон - манифест`);
+}
+
 for (const [blockName, ports] of Object.entries(manifest)) {
   for (const [ext, spec] of Object.entries(ports)) {
     if (ext.startsWith('_') || ext === 'описание') continue;
+    if (ext === 'md') {
+      checkMarkdown(blockName, spec);
+      continue;
+    }
     const suffix = ext === 'ps1' ? '.ps1' : '.py';
     const { маркер: marker, конец: endMarker, вызов: call, эталон: reference } = spec;
     const consumers = spec['потребители'];

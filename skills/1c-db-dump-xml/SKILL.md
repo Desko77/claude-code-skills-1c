@@ -84,6 +84,8 @@ pwsh -NoProfile -File skills/1c-db-dump-xml/scripts/db-dump-xml.ps1 <парам�
 
 > Если пользователь просит выгрузить конкретные объекты - используй `-Mode Partial` с `-Objects`.
 
+Готово, когда каталог выгрузки создан и в нем лежат файлы выгрузки.
+
 ## Примеры
 
 ```powershell

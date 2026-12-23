@@ -1,0 +1,11 @@
+SYNTHETIC STRUCTURE CHECK - acceptance-demo (test) - 2026-12-16T10:20:00+03:00
+version: Демо-конфигурация 1.0.0, extensions: none
+checks:
+- Document.РеализацияТоваров: exists
+- AccumulationRegister.РезервыТоваров: exists
+- register dimension Номенклатура: exists
+- register resource Количество: NOT FOUND (expected Number)
+- posting module ОбработкаПроведения: references missing resource Количество
+result: structure error
+metadata errors: 1
+note: сценарный прогон не начинался; данные синтетические.

@@ -1,0 +1,90 @@
+{
+  "schema": "1c-fixture/1",
+  "fixtureId": "acceptance-reserve-two-periods",
+  "source": "synthetic",
+  "infobase": {
+    "name": "acceptance-demo",
+    "role": "test",
+    "expectedConfig": "Демо-конфигурация 1.0.0"
+  },
+  "requirementIds": ["REQ-01", "REQ-02"],
+  "requirementExpectations": {
+    "REQ-01": {
+      "actionType": "posting",
+      "objectsByPeriod": {"2026-01": "doc.B.2026-01", "2026-02": "doc.B.2026-02"}
+    },
+    "REQ-02": {
+      "actionType": "posting",
+      "objectsByPeriod": {"2026-01": "doc.A.2026-01", "2026-02": "doc.A.2026-02"}
+    }
+  },
+  "entities": [
+    {
+      "key": "catalog.item.TOVAR1",
+      "kind": "Catalog.Товары",
+      "lookup": {"field": "Код", "value": "FIX-T1"},
+      "fields": {"Наименование": "Товар1"}
+    },
+    {
+      "key": "catalog.warehouse.SKLAD1",
+      "kind": "Catalog.Склады",
+      "lookup": {"field": "Код", "value": "FIX-S1"},
+      "fields": {"Наименование": "Склад1"}
+    },
+    {
+      "key": "doc.A.2026-01",
+      "kind": "Document.РеализацияТоваров",
+      "lookup": {"field": "Номер", "value": "FIX-2026-01-A"},
+      "fields": {"Дата": "2026-01-15T00:00:00", "Количество": 3, "УчитыватьВРезерве": true, "Проведен": false},
+      "refs": {"Товар": "catalog.item.TOVAR1", "Склад": "catalog.warehouse.SKLAD1"},
+      "dependsOn": ["catalog.item.TOVAR1", "catalog.warehouse.SKLAD1"],
+      "period": "2026-01"
+    },
+    {
+      "key": "doc.B.2026-01",
+      "kind": "Document.РеализацияТоваров",
+      "lookup": {"field": "Номер", "value": "FIX-2026-01-B"},
+      "fields": {"Дата": "2026-01-16T00:00:00", "Количество": 3, "УчитыватьВРезерве": false, "Проведен": false},
+      "refs": {"Товар": "catalog.item.TOVAR1", "Склад": "catalog.warehouse.SKLAD1"},
+      "dependsOn": ["catalog.item.TOVAR1", "catalog.warehouse.SKLAD1"],
+      "period": "2026-01"
+    },
+    {
+      "key": "doc.A.2026-02",
+      "kind": "Document.РеализацияТоваров",
+      "lookup": {"field": "Номер", "value": "FIX-2026-02-A"},
+      "fields": {"Дата": "2026-02-15T00:00:00", "Количество": 3, "УчитыватьВРезерве": true, "Проведен": false},
+      "refs": {"Товар": "catalog.item.TOVAR1", "Склад": "catalog.warehouse.SKLAD1"},
+      "dependsOn": ["catalog.item.TOVAR1", "catalog.warehouse.SKLAD1"],
+      "period": "2026-02"
+    },
+    {
+      "key": "doc.B.2026-02",
+      "kind": "Document.РеализацияТоваров",
+      "lookup": {"field": "Номер", "value": "FIX-2026-02-B"},
+      "fields": {"Дата": "2026-02-16T00:00:00", "Количество": 3, "УчитыватьВРезерве": false, "Проведен": false},
+      "refs": {"Товар": "catalog.item.TOVAR1", "Склад": "catalog.warehouse.SKLAD1"},
+      "dependsOn": ["catalog.item.TOVAR1", "catalog.warehouse.SKLAD1"],
+      "period": "2026-02"
+    }
+  ],
+  "expectedRecords": [
+    {"requirementId": "REQ-01", "key": "catalog.item.TOVAR1", "count": 1, "fields": {"Наименование": "Товар1"}},
+    {"requirementId": "REQ-01", "key": "catalog.warehouse.SKLAD1", "count": 1, "fields": {"Наименование": "Склад1"}},
+    {"requirementId": "REQ-02", "key": "doc.A.2026-01", "count": 1, "fields": {"Проведен": false, "УчитыватьВРезерве": true}},
+    {"requirementId": "REQ-01", "key": "doc.B.2026-01", "count": 1, "fields": {"Проведен": false, "УчитыватьВРезерве": false}},
+    {"requirementId": "REQ-02", "key": "doc.A.2026-02", "count": 1, "fields": {"Проведен": false, "УчитыватьВРезерве": true}},
+    {"requirementId": "REQ-01", "key": "doc.B.2026-02", "count": 1, "fields": {"Проведен": false, "УчитыватьВРезерве": false}}
+  ],
+  "expectedMovements": [
+    {"requirementId": "REQ-02", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.A.2026-01", "period": "2026-01", "expectedCount": 0},
+    {"requirementId": "REQ-01", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.B.2026-01", "period": "2026-01", "expectedCount": 0},
+    {"requirementId": "REQ-02", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.A.2026-02", "period": "2026-02", "expectedCount": 0},
+    {"requirementId": "REQ-01", "register": "AccumulationRegister.РезервыТоваров", "recorderKey": "doc.B.2026-02", "period": "2026-02", "expectedCount": 0}
+  ],
+  "rollback": {
+    "createdOnly": true,
+    "sharedKeys": [],
+    "note": "План удаления вычисляется по fixture-state.json запуска: пересечение ключей манифеста с сохраненными ссылками created=true; откат по одному имени fixtureId запрещен."
+  }
+}

@@ -1,8 +1,13 @@
 # AI-EDT: типовые сценарии работы
 
 > Накопленный практикой порядок вызовов. Каталог инструментов - остальные файлы `references/`.
-> Имена сверялись с реестром проекта на ревизии `4fb31770` (28.07.2026); полноты снимок не гарантирует.
->
+
+<!-- ai-edt-catalog-snapshot: начало -->
+> Снимок каталога AI-EDT из его docs (`docs/tools/README.ru.md`) на выпуске 1.4.0 (`v1.4.0`, 16.12.2026): 156 имен
+> (155 - реестр групп `ToolCategory.java`, `ordinary_forms` - бандл обычных форм), под Canonical видно 53. Снимок не канон:
+> актуальный набор - `tools/list`, операции фасада - `operation=help`; обновлять пересборкой из docs.
+<!-- ai-edt-catalog-snapshot: конец -->
+
 > **Синтаксис.** Сценарии ниже записаны короткими standalone-именами (`find_references`, `search_in_code`,
 > `get_project_errors`, `debug_launch`, `go_to_definition`, `get_method_call_hierarchy`). Под пресетом
 > Canonical эти имена скрыты из `tools/list`, хотя и остаются вызываемыми, поэтому канонический вызов - через
@@ -94,7 +99,10 @@
 
 ### Обновление и тестирование
 1. `get_applications` - получить ID приложения
-2. `validate_for_export` - ОБЯЗАТЕЛЬНО до записи в ИБ; findings блокируют обновление, сперва исправить
+2. Прочитайте `rules/edt-zip-export-pitfalls.md` перед обновлением, запуском, выгрузкой и при `zip:///`.
+   `diagnostics operation=validate_for_export` до записи в ИБ: `bypassedCheckIds` пропускает все находки
+   типов (среди них не должно быть находок задачи), пропущенное - в `bypassedFindings`;
+   `skipValidation=true` отключает проверку без отчета.
 3. `inspect_database_sync` (0.2.56) - когда реорганизация могла бы удалить данные: `pendingDataLoss`
    называет то, что обновление удалило бы, `nextStep` - что делать; решение о потере принимает только
    пользователь
@@ -169,7 +177,8 @@
 7. `edit_metadata operation=add_form_event_handler event=ПриСозданииНаСервере` - auto-stub в модуль формы (22 события из FormEventRegistry)
 8. `edit_metadata operation=remove_form_attribute name=... deleteDataItems=true` - удаляет реквизит со всеми bound items
 9. `edit_metadata operation=remove_item path=...` - удалить любой элемент по FQN
-10. `get_form_screenshot` с `refresh=true` - проверить результат
+10. `get_form_screenshot` с `refresh=true` - проверить результат; в стандартном режиме Windows дизайнер
+    видим и не перекрыт (`windowCapture`), `drawn=false` - снимка нет (см. [справочник](facades-metadata-and-dcs.md)).
 
 ### Запуск YAxUnit-тестов
 1. `yaxunit_tests help=writing` - первое знакомство с YAxUnit (см. также `help=assertions|setup|events|advanced`)
@@ -182,7 +191,7 @@
    когда флагами управляют вручную (0.2.58)
 4. `Pending` продолжать с выданным `runKey`; при `blockedByDialog` сначала прочитать `dialogs` и
    ответить через `project_admin operation=answer_dialog`. Deadline до запуска дает ошибку с этапом,
-   а не `Pending`. Полные условия - `references/facades.md`, раздел `yaxunit_tests`.
+   а не `Pending`. Полные условия - `references/facades-infobase-health-and-reference.md`, раздел `yaxunit_tests`.
 5. Фильтры: `tests=Модуль.Тест`, `extensions=YAxUnit`, `modules=Модуль`. `suites`, `tags`, `contexts`
    отвергаются. Проверить `testsInReport`, `namedInCall`, `foundInReport`, `missingInReport`:
    успешные найденные тесты не отменяют расхождения по отсутствующим именам.

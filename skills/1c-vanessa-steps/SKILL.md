@@ -54,6 +54,7 @@ python skills/1c-vanessa-steps/scripts/search_steps.py --stats
 
 Структура файла, обязательные строки заголовка, типовые связки - `references/scenario-templates.md`.
 Правила формулировок и работа с параметрами шагов - `references/writing-scenarios.md`.
+Подключение TestClient по имени сохраненного профиля и подготовка таких профилей - `references/testclient-profiles.md`.
 
 ### 3. Проверить перед сдачей
 
@@ -85,6 +86,7 @@ python skills/1c-vanessa-steps/scripts/validate.py "путь/к/сценарию
 | `references/writing-scenarios.md` | как писать сценарии: формулировки, параметры, типовые ошибки |
 | `references/scenario-templates.md` | готовые шаблоны сценариев |
 | `references/semantic-validation.md` | сопоставление шагов по смыслу, разбор параметров |
+| `references/testclient-profiles.md` | сохраненные профили TestClient: создать, сохранить, запускать один сценарий под разными профилями |
 
 Зависимостей нет - только стандартная библиотека Python 3.8+.
 

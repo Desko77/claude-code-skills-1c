@@ -26,7 +26,7 @@
         <ИмяМакета>.xml                      # Метаданные макета
         <ИмяМакета>/
             Ext/
-                Template.<расш>              # Тело макета: .html, .xml (mxl) и др.
+                Template.<расш>              # Тело макета: .xml (mxl) и др.; HTML - см. «Типы макетов»
 ```
 
 Обработка может содержать:
@@ -373,7 +373,7 @@ xmlns="http://v8.1c.ru/8.3/xcf/logform"
 |---|---|---|
 | `SpreadsheetDocument` | `.xml` | Табличный документ (MXL в XML) |
 | `DataCompositionSchema` | `.xml` | Схема компоновки данных (СКД), см. [1c-dcs-spec.md](1c-dcs-spec.md) |
-| `HTMLDocument` | `.html` | HTML-документ |
+| `HTMLDocument` | `.html` | HTML-документ; тело: `Ext/Template/ru.html`; `Ext/Template.xml` - дескриптор `Help` (язык `ru`) |
 | `TextDocument` | `.txt` | Текстовый документ |
 | `BinaryData` | `.bin` | Двоичные данные |
 | `ActiveDocument` | `.xml` | Активный документ |

@@ -52,6 +52,7 @@ class StepLibrary:
     def __init__(self, library_path: str, enable_semantic: bool = False):
         self.steps = []
         self.steps_normalized = {}  # нормализованный шаг -> оригинальный шаг
+        self.steps_with_quote_style = set()  # нормализованные шаги с сохранением типа кавычек
         self.enable_semantic = enable_semantic
         
         # Инициализируем парсер и matcher если доступны
@@ -81,6 +82,9 @@ class StepLibrary:
             for step in self.steps:
                 normalized = self.normalize_step(step)
                 self.steps_normalized[normalized] = step
+                self.steps_with_quote_style.add(
+                    self.normalize_step(step, keep_quote_style=True)
+                )
             
             print(f"{Colors.GREEN}✓ Загружено {len(self.steps)} шагов из библиотеки{Colors.END}")
             
@@ -92,12 +96,13 @@ class StepLibrary:
             sys.exit(1)
     
     @staticmethod
-    def normalize_step(step: str) -> str:
+    def normalize_step(step: str, keep_quote_style: bool = False) -> str:
         """
         Нормализация шага для сравнения.
         Для многострочных шагов (с таблицами или docstring)
         анализируется только первая строка.
         Заменяет параметры на плейсхолдеры.
+        При keep_quote_style=True одинарные кавычки остаются отличными от двойных.
         """
         # Для многострочных шагов берем только первую строку с текстом
         first_line = step.split('\n')[0].strip()
@@ -118,7 +123,8 @@ class StepLibrary:
         step = re.sub(r'"[^"]*"', '"{}"', step)
         
         # Заменяем текст в одинарных кавычках на плейсхолдер
-        step = re.sub(r"'[^']*'", '"{}"', step)
+        single_quotes_placeholder = "'{}'" if keep_quote_style else '"{}"'
+        step = re.sub(r"'[^']*'", single_quotes_placeholder, step)
         
         # Заменяем экранированные кавычки из JSON (\") на обычные
         step = step.replace('\\"', '"')
@@ -158,6 +164,13 @@ class StepLibrary:
         
         return False, "", similar_steps
     
+    def matches_quote_style(self, step: str) -> bool:
+        """
+        Проверяет, есть ли в библиотеке шаг с тем же текстом и тем же типом кавычек
+        в параметрах. Штатные шаги Vanessa могут требовать одинарные кавычки.
+        """
+        return self.normalize_step(step, keep_quote_style=True) in self.steps_with_quote_style
+
     def find_step_with_semantic(self, step: str) -> Dict:
         """
         Расширенный поиск с семантическим анализом
@@ -470,6 +483,9 @@ class ScenarioValidator:
         for i, line in enumerate(lines, 1):
             # Проверяем одинарные кавычки
             if "'" in line and any(line.strip().startswith(kw) for kw in self.KEYWORDS):
+                # Штатный шаг библиотеки сам может требовать одинарные кавычки
+                if self.library.matches_quote_style(line.strip()):
+                    continue
                 error_info = {
                     'line': i,
                     'type': 'syntax',

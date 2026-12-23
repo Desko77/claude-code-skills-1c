@@ -26,6 +26,9 @@ const GUARDS = [
   ['check-catalog.mjs', 'каталог дефектов: карточки, реестр идентификаторов, фикстуры, генерация'],
   ['check-lint-catalog.mjs', 'реестр lint-правил: пара фикстур на правило, паритет портов bsl-validate'],
   ['check-hooks.mjs', 'хуки следа проверок: applied/failed/release, сквозная совместимость с evidence.py'],
+  ['check-ai-edt-facades.mjs', 'каталог фасадов AI-EDT: h3 по базовой линии, размеры, ссылки разрешаются'],
+  ['check-ai-edt-routes.mjs', 'маршруты AI-EDT: покрытие файлов фасадов, распределение h3 по файлам'],
+  ['check-external-identifiers.mjs', 'внешние публичные идентификаторы: в исходниках нет имён чужих проектов'],
 ];
 
 let failed = 0;
